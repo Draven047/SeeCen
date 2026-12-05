@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useMemo, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { supabase } from '@/integrations/supabase/client';
@@ -33,7 +33,9 @@ import { PageLoading } from '@/components/ui/page-loading';
 import { Checkbox } from '@/components/ui/checkbox';
 import { generatePackSlip } from '@/lib/packSlip';
 import { ORDER_MESSAGE_LABELS, orderMessage, waLink, type OrderMessageKind } from '@/lib/whatsapp';
-import { rtoRisk } from '@/lib/rtoRisk';
+import { buyerHistories, rtoRisk } from '@/lib/rtoRisk';
+import { isPastDispatch, needsCodConfirmation } from '@/lib/workQueue';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspace';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { NewOrderFAB } from '@/components/layout/NewOrderFAB';
@@ -64,6 +66,8 @@ interface OrderRow {
   store_id: string | null;
   notes: string | null;
   shipping_address: string | null;
+  customer_id: string | null;
+  cod_confirmed_at: string | null;
   customers: { name: string; phone?: string } | null;
   store: { name: string } | null;
 }
@@ -98,6 +102,12 @@ const STATUS_TABS = [
 ];
 
 const QUEUE_VIEWS = ['all', 'open', 'in_transit', 'delivered', 'issues'];
+
+// Focused views the Hub and the bell link to with ?view=…
+const FOCUS_VIEWS: Record<string, { label: string; empty: string }> = {
+  late: { label: 'Past dispatch time', empty: 'No orders are past their dispatch time' },
+  confirm: { label: 'COD to confirm', empty: 'No cash-on-delivery orders are waiting for confirmation' },
+};
 
 const NEXT_STATUS: Record<string, { label: string; status: string; icon: React.ElementType }> = {
   new_orders: { label: 'Accept', status: 'accepted', icon: CheckCircle2 },
@@ -209,7 +219,7 @@ export default function Orders() {
     try {
       let query = supabase
         .from('orders')
-        .select('id, order_number, invoice_number, status, channel, fulfillment_status, external_channel_order_number, is_finalized, is_voided, total, subtotal, tax, items_count, payment_type, payment_status, fulfillment_type, sla_deadline, created_at, created_by, store_id, notes, shipping_address, customers(name, phone), store:stores(name)')
+        .select('id, order_number, invoice_number, status, channel, fulfillment_status, external_channel_order_number, is_finalized, is_voided, total, subtotal, tax, items_count, payment_type, payment_status, fulfillment_type, sla_deadline, created_at, created_by, store_id, notes, shipping_address, customer_id, cod_confirmed_at, customers(name, phone), store:stores(name)')
         .order('created_at', { ascending: false })
         .limit(500);
       if (storeId) query = query.eq('store_id', storeId);
@@ -261,9 +271,27 @@ export default function Orders() {
     return () => { cancelled = true; };
   }, [selectedId]);
 
+  // Keeps the Hub, the bell and the sidebar counts in step with changes made here.
+  const refreshWorkspace = useWorkspaceRefresh();
+
+  // ─── Focused view from the URL (?view=late | ?view=confirm) ───
+  const [searchParams, setSearchParams] = useSearchParams();
+  const viewParam = searchParams.get('view') || '';
+  const focusView = FOCUS_VIEWS[viewParam] ? viewParam : null;
+  const clearFocusView = useCallback(() => {
+    setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('view'); return next; }, { replace: true });
+  }, [setSearchParams]);
+  // Earlier outcomes for each buyer feed the return-risk score, exactly as the Hub does.
+  const historyOf = useMemo(() => buyerHistories(orders), [orders]);
+  // Arriving on a focused view starts from the whole queue so no matching order is hidden.
+  useEffect(() => { if (focusView) { setActiveTab('all'); setSelectedId(null); } }, [focusView]);
+
   // ─── Filtering ───
   const filtered = useMemo(() => {
+    const now = new Date();
     return orders.filter(o => {
+      if (focusView === 'late' && !isPastDispatch(o, now, historyOf(o))) return false;
+      if (focusView === 'confirm' && !needsCodConfirmation(o, historyOf(o))) return false;
       const term = search.trim().toLowerCase();
       const matchSearch = !term ||
         o.order_number.toLowerCase().includes(term) ||
@@ -275,7 +303,7 @@ export default function Orders() {
       const matchFType = fulfillmentTypeFilter === 'all' || o.fulfillment_type === fulfillmentTypeFilter;
       return matchSearch && matchChannel && matchStatus && matchPayment && matchFType;
     });
-  }, [orders, search, channelFilter, statusFilter, paymentFilter, fulfillmentTypeFilter]);
+  }, [orders, search, channelFilter, statusFilter, paymentFilter, fulfillmentTypeFilter, focusView, historyOf]);
 
   // Count per tab
   const tabCounts = useMemo(() => {
@@ -335,7 +363,7 @@ export default function Orders() {
     };
   }, [selectedId, useDetailSheet]);
 
-  useEffect(() => { setBulkIds(new Set()); }, [activeTab, search, channelFilter, statusFilter, paymentFilter, fulfillmentTypeFilter, storeId]);
+  useEffect(() => { setBulkIds(new Set()); }, [activeTab, search, channelFilter, statusFilter, paymentFilter, fulfillmentTypeFilter, storeId, focusView]);
 
   const activeFilterCount = [channelFilter, statusFilter, paymentFilter, fulfillmentTypeFilter]
     .filter(f => f !== 'all').length;
@@ -373,6 +401,7 @@ export default function Orders() {
       if (error) throw error;
       toast.success(`${ids.length} ${t('orders')} ${t('moved to')} ${t(bulkAction.status.replace(/_/g, ' '))}`);
       setBulkIds(new Set());
+      void refreshWorkspace();
       if (sequence === fetchSequence.current) await fetchOrders();
     } catch {
       toast.error('Failed to update selected orders');
@@ -391,6 +420,7 @@ export default function Orders() {
       const { error } = await supabase.from('orders').update({ fulfillment_status: newStatus, ...(declinedReason !== undefined ? { declined_reason: declinedReason } : {}) }).eq('id', orderId);
       if (error) throw error;
       setOrders(current => current.map(order => order.id === orderId ? { ...order, fulfillment_status: newStatus } : order));
+      void refreshWorkspace();
       toast.success(`Order moved to ${newStatus.replace(/_/g, ' ')}`);
       return true;
     } catch {
@@ -512,7 +542,7 @@ export default function Orders() {
 
             {/* RTO risk assessment for undispatched orders */}
             {!selectedOrder.is_voided && PRE_DISPATCH_STATUSES.includes(selectedOrder.fulfillment_status) && (() => {
-              const risk = rtoRisk(selectedOrder);
+              const risk = rtoRisk(selectedOrder, historyOf(selectedOrder));
               if (risk.level === 'low') return null;
               return (
                 <div className={cn(
@@ -873,6 +903,16 @@ export default function Orders() {
           </div>
         )}
 
+        {focusView && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">Showing</span>
+            <Button variant="secondary" className="min-h-9 gap-1.5 rounded-md px-2.5 text-xs font-medium" onClick={clearFocusView} aria-label={`Remove filter: ${FOCUS_VIEWS[focusView].label}`}>
+              {FOCUS_VIEWS[focusView].label}
+              <X className="h-3 w-3" />
+            </Button>
+          </div>
+        )}
+
         {/* ─── Status Tabs ─── */}
         <Tabs value={QUEUE_VIEWS.includes(activeTab) ? activeTab : 'open'} onValueChange={value => { setActiveTab(value); setSelectedId(null); }} className="min-w-0">
           <TabsList aria-label="Order queues" className="w-full justify-start">
@@ -966,13 +1006,14 @@ export default function Orders() {
               <div className="flex-1 flex flex-col items-center justify-center py-16 px-4 text-center">
                 <Inbox className="w-10 h-10 text-muted-foreground/40 mb-3" />
                 <p className="text-sm font-medium text-muted-foreground">
-                  {hasSearchOrFilters ? 'No matching orders' : activeTab === 'all' ? 'No orders yet' : `No ${STATUS_TABS.find(t => t.key === activeTab)?.label.toLowerCase()} orders`}
+                  {hasSearchOrFilters ? 'No matching orders' : focusView ? FOCUS_VIEWS[focusView].empty : activeTab === 'all' ? 'No orders yet' : `No ${STATUS_TABS.find(t => t.key === activeTab)?.label.toLowerCase()} orders`}
                 </p>
-                <p className="mt-1 text-sm text-muted-foreground">{hasSearchOrFilters ? 'Try another search or clear your filters.' : 'New orders will appear here.'}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{hasSearchOrFilters ? 'Try another search or clear your filters.' : focusView ? 'Nothing here needs you right now.' : 'New orders will appear here.'}</p>
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
                   {hasSearchOrFilters && <Button variant="outline" className="min-h-11" onClick={clearAllFilters}>Clear filters</Button>}
+                  {focusView && !hasSearchOrFilters && <Button variant="outline" className="min-h-11" onClick={clearFocusView}>View all orders</Button>}
                   {activeTab !== 'all' && <Button variant="outline" className="min-h-11" onClick={() => setActiveTab('all')}>View all orders</Button>}
-                  {canCreateOrder && !hasSearchOrFilters && activeTab === 'all' && <Button className="min-h-11" onClick={() => navigate('/demo/orders/new')}><Plus className="h-4 w-4" /> New order</Button>}
+                  {canCreateOrder && !hasSearchOrFilters && !focusView && activeTab === 'all' && <Button className="min-h-11" onClick={() => navigate('/demo/orders/new')}><Plus className="h-4 w-4" /> New order</Button>}
                 </div>
               </div>
             ) : (
@@ -1014,7 +1055,7 @@ export default function Orders() {
                           <span className={cn('flex items-center gap-1 text-xs', nextAction && urgency <= 1 ? 'font-medium text-destructive' : 'text-muted-foreground')}>
                             {nextAction && urgency <= 1 && <Clock className="h-3 w-3" />} {nextAction && order.sla_deadline ? sla.label : timeAgo(order.created_at)}
                           </span>
-                          {!order.is_voided && PRE_DISPATCH_STATUSES.includes(order.fulfillment_status) && rtoRisk(order).level === 'high' && <span className="flex items-center gap-1 text-xs text-destructive"><AlertTriangle className="h-3 w-3" />RTO risk</span>}
+                          {!order.is_voided && PRE_DISPATCH_STATUSES.includes(order.fulfillment_status) && rtoRisk(order, historyOf(order)).level === 'high' && <span className="flex items-center gap-1 text-xs text-destructive"><AlertTriangle className="h-3 w-3" />RTO risk</span>}
                         </div>
                         <div className="order-amount text-right">
                           <span className="block text-sm font-semibold tabular-nums">{formatCurrency(Number(order.total))}</span>

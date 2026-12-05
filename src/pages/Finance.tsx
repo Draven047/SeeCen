@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { SellerOSLayout } from '@/components/layout/SellerOSLayout';
 import { supabase } from '@/integrations/supabase/client';
@@ -12,9 +12,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   IndianRupee, Download, CheckCircle, Clock, AlertTriangle,
   Banknote, CreditCard, FileText, ChevronRight, Calendar,
-  ArrowDownToLine, Settings, TrendingUp,
+  ArrowDownToLine, Settings, TrendingUp, Scale,
 } from 'lucide-react';
 import { ProfitPanel } from '@/components/finance/ProfitPanel';
+import { CodLedger, type LedgerRow } from '@/components/finance/CodLedger';
+import { DisputesPanel } from '@/components/finance/DisputesPanel';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspace';
+import { codOutstanding } from '@/lib/cash';
+import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { PageLoading } from '@/components/ui/page-loading';
@@ -37,11 +42,14 @@ interface Settlement {
   reference_number: string | null; status: string; orders_count: number;
 }
 
-interface CodEntry {
-  id: string; expected_amount: number; collected_amount: number;
-  remitted_amount: number; status: string; remittance_date: string | null; notes: string | null;
+interface CodEntry extends LedgerRow {
+  expected_amount: number; collected_amount: number;
+  remitted_amount?: number | null; status: string; remittance_date?: string | null; notes?: string | null;
   order?: { order_number: string; customer?: { name: string } | null } | null;
 }
+
+const FINANCE_TABS = ['payouts', 'profit', 'cod', 'disputes', 'reports'] as const;
+type FinanceTab = typeof FINANCE_TABS[number];
 
 export default function Finance() {
   const { t } = useTranslation();
@@ -57,10 +65,29 @@ export default function Finance() {
   const [totalInvoiced, setTotalInvoiced] = useState(0);
   const [totalCreditNotes, setTotalCreditNotes] = useState(0);
   const [codPending, setCodPending] = useState(0);
+  const [markingId, setMarkingId] = useState<string | null>(null);
+  const refreshWorkspace = useWorkspaceRefresh();
 
-  const fetchAll = useCallback(async () => {
+  // The open tab and the courier in focus live in the URL
+  // (?tab=cod&courier=…) so the Hub can link to exactly what it counted.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab') as FinanceTab | null;
+  const activeTab: FinanceTab = tabParam && FINANCE_TABS.includes(tabParam) ? tabParam : 'payouts';
+  const focusCourier = searchParams.get('courier');
+  const updateParams = useCallback((change: (params: URLSearchParams) => void) => {
+    setSearchParams(prev => { const next = new URLSearchParams(prev); change(next); return next; }, { replace: true });
+  }, [setSearchParams]);
+  const setActiveTab = (value: string) => updateParams(params => {
+    if (value === 'payouts') params.delete('tab'); else params.set('tab', value);
+    if (value !== 'cod') params.delete('courier');
+  });
+  const setFocusCourier = (courier: string | null) => updateParams(params => {
+    if (courier) params.set('courier', courier); else params.delete('courier');
+  });
+
+  const fetchAll = useCallback(async (silent = false) => {
     if (!storeId) { setLoading(false); return; }
-    setLoading(true);
+    if (!silent) setLoading(true);
 
     const [invRes, cnRes, settRes, codRes] = await Promise.all([
       supabase.from('orders').select('total, is_voided').eq('is_finalized', true).eq('store_id', storeId),
@@ -74,11 +101,32 @@ export default function Finance() {
     setSettlements((settRes.data as unknown as Settlement[]) || []);
     const cod = (codRes.data as unknown as CodEntry[]) || [];
     setCodEntries(cod);
-    setCodPending(cod.filter(c => c.status === 'pending').reduce((s, c) => s + (Number(c.expected_amount) - Number(c.collected_amount)), 0));
+    // Same sum the Hub and the work queue use.
+    setCodPending(cod.reduce((s, c) => s + codOutstanding(c), 0));
     setLoading(false);
   }, [storeId]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
+
+  const markReceived = async (row: LedgerRow) => {
+    setMarkingId(row.id);
+    const now = new Date().toISOString();
+    const { error } = await supabase.from('cod_reconciliation').update({
+      collected_amount: row.expected_amount,
+      remitted_amount: row.expected_amount,
+      status: 'reconciled',
+      remitted_at: now,
+      remittance_date: now.slice(0, 10),
+    }).eq('id', row.id);
+    if (error) {
+      toast.error('That did not save. Please try again.');
+    } else {
+      toast.success(`${row.order_number || row.order?.order_number || 'COD'} marked received · ${fmt(Number(row.expected_amount || 0))}`);
+      await fetchAll(true);
+      void refreshWorkspace();
+    }
+    setMarkingId(null);
+  };
 
   const totalSettled = settlements.filter(s => s.status === 'settled').reduce((s, st) => s + Number(st.net_amount), 0);
   const pendingSettlements = settlements.filter(s => s.status !== 'settled');
@@ -97,7 +145,7 @@ export default function Finance() {
 
   return (
     <SellerOSLayout>
-      <div className="mx-auto max-w-6xl space-y-5 animate-fade-in">
+      <div className="mx-auto max-w-6xl space-y-5">
         <div className="page-heading">
         <div className="flex items-end justify-between gap-4">
           <div>
@@ -163,7 +211,7 @@ export default function Finance() {
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="payouts" className="space-y-4">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
           <TabsList className="w-full justify-start">
             <TabsTrigger value="payouts" className="text-xs">
               <Banknote className="w-3.5 h-3.5 mr-1.5" /> {t('Payouts')}
@@ -173,6 +221,9 @@ export default function Finance() {
             </TabsTrigger>
             <TabsTrigger value="cod" className="text-xs">
               <IndianRupee className="w-3.5 h-3.5 mr-1.5" /> COD
+            </TabsTrigger>
+            <TabsTrigger value="disputes" className="text-xs">
+              <Scale className="w-3.5 h-3.5 mr-1.5" /> {t('Disputes')}
             </TabsTrigger>
             <TabsTrigger value="reports" className="text-xs">
               <Download className="w-3.5 h-3.5 mr-1.5" /> {t('Reports')}
@@ -249,8 +300,15 @@ export default function Finance() {
             )}
           </TabsContent>
 
+          {/* Disputes Tab */}
+          <TabsContent value="disputes" className="space-y-3">
+            {storeId && <DisputesPanel storeId={storeId} />}
+          </TabsContent>
+
           {/* COD Tab */}
           <TabsContent value="cod" className="space-y-3">
+            <CodLedger rows={codEntries} focusCourier={focusCourier} onFocusCourier={setFocusCourier} onMarkReceived={row => void markReceived(row)} busyId={markingId} />
+            {codEntries.length > 0 && <h3 className="pt-3 text-[13px] font-medium text-muted-foreground">Every COD order</h3>}
             {codEntries.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
@@ -282,7 +340,7 @@ export default function Finance() {
                     </div>
                     <div className="p-2 rounded-lg bg-muted/50">
                       <p className="text-[10px] text-muted-foreground">Remitted</p>
-                      <p className="text-xs font-bold text-foreground">{fmt(c.remitted_amount)}</p>
+                      <p className="text-xs font-bold text-foreground">{fmt(Number(c.remitted_amount ?? (c.status === 'reconciled' ? c.collected_amount : 0)))}</p>
                     </div>
                   </div>
                 </div>

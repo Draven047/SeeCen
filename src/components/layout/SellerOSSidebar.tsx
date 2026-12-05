@@ -47,7 +47,7 @@ export function SellerOSSidebar() {
       <NavLink
         to={item.path}
         end={item.exact}
-        aria-label={count > 0 ? `${t(item.label)}, ${count} need attention` : t(item.label)}
+        aria-label={count > 0 ? `${t(item.label)}, ${count} ${count === 1 ? 'needs' : 'need'} attention` : t(item.label)}
         aria-current={active ? 'page' : undefined}
         onMouseEnter={() => preloadPage(item.path)}
         onFocus={() => preloadPage(item.path)}
@@ -77,7 +77,7 @@ export function SellerOSSidebar() {
 
   return (
     <aside className={cn(
-      'fixed left-0 top-0 z-40 flex h-dvh flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ease-out motion-reduce:transition-none',
+      'fixed left-0 top-0 z-40 flex h-dvh flex-col overflow-hidden whitespace-nowrap border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ease-out motion-reduce:transition-none',
       collapsed ? 'w-[60px]' : 'w-[232px]',
     )}>
       <div className={cn('flex h-14 shrink-0 items-center', collapsed ? 'justify-center' : 'justify-between pl-4 pr-2.5')}>

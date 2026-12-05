@@ -25,7 +25,8 @@
 }
 
 @layer base {
-  :root {
+  /* .light-scope pins the light palette for product previews shown on a dark page. */
+  :root, .light-scope {
     /* Neutral surfaces carry the interface. Purple marks the primary action
        and the current selection; status hues mark operational state. */
     --background: 240 9% 98.5%;
@@ -105,6 +106,7 @@
     --sidebar-border: 240 7% 90.5%;
     --sidebar-ring: 250 65% 54%;
     --sidebar-muted: 240 4% 46%;
+    color-scheme: light;
   }
 
   .dark {

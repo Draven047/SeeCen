@@ -19,10 +19,10 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["Inter", "Nirmala UI", "Noto Sans", "system-ui", "sans-serif"],
-        display: ["Inter", "Nirmala UI", "Noto Sans", "system-ui", "sans-serif"],
-        body: ["Inter", "Nirmala UI", "Noto Sans", "system-ui", "sans-serif"],
-        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+        sans: ["Geist Variable", "Geist", "Nirmala UI", "Noto Sans", "system-ui", "sans-serif"],
+        display: ["Geist Variable", "Geist", "Nirmala UI", "Noto Sans", "system-ui", "sans-serif"],
+        body: ["Geist Variable", "Geist", "Nirmala UI", "Noto Sans", "system-ui", "sans-serif"],
+        mono: ["Geist Mono Variable", "Geist Mono", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       fontSize: {
         "display": ["1.875rem", { lineHeight: "1.2", fontWeight: "700" }],
@@ -35,6 +35,8 @@ export default {
       },
       colors: {
         border: "hsl(var(--border))",
+        "border-strong": "hsl(var(--border-strong))",
+        subtle: "hsl(var(--subtle-foreground))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
@@ -105,9 +107,11 @@ export default {
           "4": "hsl(var(--chart-4))",
           "5": "hsl(var(--chart-5))",
           "6": "hsl(var(--chart-6))",
+          ghost: "hsl(var(--chart-ghost))",
         },
       },
       borderRadius: {
+        xl: "calc(var(--radius) + 4px)",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",

@@ -1,70 +1,41 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { TrendingUp, TrendingDown, Minus } from "lucide-react";
-import { motion } from "framer-motion";
+import { Delta } from "@/components/hub/Delta";
+import { Sparkline } from "@/components/hub/Sparkline";
 
 interface StatCardProps {
   title: string;
   value: string | number;
-  change?: number;
+  /** Percentage change against the comparison period. */
+  change?: number | null;
   changeLabel?: string;
+  /** Set when a fall is good news, e.g. return rate. */
+  invert?: boolean;
+  /** Recent values, drawn as a small trend line. */
+  trend?: number[];
+  /** Kept for existing callers; no longer drawn, the number is the point. */
   icon?: React.ReactNode;
   variant?: "default" | "primary";
   index?: number;
   className?: string;
 }
 
-export function StatCard({
-  title,
-  value,
-  change,
-  changeLabel,
-  icon,
-  variant = "default",
-  index = 0,
-  className,
-}: StatCardProps) {
-  const isPositive = change != null && change > 0;
-  const isNegative = change != null && change < 0;
-
+/** One headline number with its change and trend. */
+export function StatCard({ title, value, change, changeLabel, invert, trend, variant = "default", className }: StatCardProps) {
+  const tone = change == null || Math.abs(change) < 0.05 ? "neutral" : (invert ? change < 0 : change > 0) ? "up" : "down";
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: index * 0.06, ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number] }}
-      whileHover={{ y: -2 }}
-      className={cn(
-        "rounded-lg border bg-card p-5 transition-colors cursor-default",
-        variant === "primary" && "border-primary/20 bg-primary/5",
-        className,
-      )}
-    >
-      <div className="flex items-start justify-between">
-        <p className="text-caption text-muted-foreground">{title}</p>
-        {icon && (
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-            {icon}
-          </div>
-        )}
+    <div className={cn("min-w-0 rounded-xl border border-border bg-card p-5", variant === "primary" && "border-primary/25", className)}>
+      <p className="text-[13px] text-muted-foreground">{title}</p>
+      <div className="mt-2 flex items-end justify-between gap-3">
+        <p className="num truncate text-[26px] font-semibold leading-none tracking-[-0.03em] text-foreground">{value}</p>
+        {trend && trend.length > 1 && <Sparkline values={trend} tone={tone} className="hidden shrink-0 sm:block" />}
       </div>
-      <p className="mt-2 text-2xl font-bold tracking-tight text-foreground">{value}</p>
-      {change != null && (
-        <div className="mt-1.5 flex items-center gap-1 text-xs">
-          {isPositive && <TrendingUp className="h-3.5 w-3.5 text-success" />}
-          {isNegative && <TrendingDown className="h-3.5 w-3.5 text-destructive" />}
-          {!isPositive && !isNegative && <Minus className="h-3.5 w-3.5 text-muted-foreground" />}
-          <span className={cn(
-            "font-medium",
-            isPositive && "text-success",
-            isNegative && "text-destructive",
-            !isPositive && !isNegative && "text-muted-foreground",
-          )}>
-            {isPositive && "+"}
-            {change}%
-          </span>
-          {changeLabel && <span className="text-muted-foreground">{changeLabel}</span>}
-        </div>
+      {change !== undefined && (
+        <p className="mt-2.5 flex items-center gap-1.5">
+          <Delta value={change} invert={invert} />
+          {changeLabel && change !== null && <span className="truncate text-xs text-subtle">{changeLabel}</span>}
+        </p>
       )}
-    </motion.div>
+    </div>
   );
 }

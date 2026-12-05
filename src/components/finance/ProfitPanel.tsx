@@ -9,16 +9,11 @@ import { Plus, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { channelFee, shippingCost, unitCost } from '@/lib/profit';
 
 const fmt = (v: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(v);
 
 const DAY = 24 * 60 * 60 * 1000;
-
-// Mirrors the seeded settlement economics.
-const CHANNEL_FEE_RATES: Record<string, number> = {
-  website: 0.02, amazon: 0.08, instagram: 0.08,
-};
-const SHIPPING_COST_PER_PARCEL = 65;
 
 const EXPENSE_CATEGORIES = ['Marketing', 'Packaging', 'Rent', 'Salaries', 'Software', 'Logistics', 'Other'];
 
@@ -37,13 +32,6 @@ interface ProductRow { id: string; name: string; price: number; cost_price?: num
 interface ExpenseRow { id: string; category: string; amount: number; note: string | null; incurred_at: string }
 
 type RangeKey = 'month' | '30d';
-
-function unitCost(product: ProductRow | undefined, unitPrice: number): number {
-  // Older persisted sandboxes may predate cost_price; estimate at 60% so
-  // margins stay plausible instead of showing 100%.
-  const cost = Number(product?.cost_price);
-  return Number.isFinite(cost) && cost > 0 ? cost : Math.round(unitPrice * 0.6);
-}
 
 export function ProfitPanel({ storeId }: { storeId: string }) {
   // Default to a rolling window: calendar month-to-date reads as a loss early
@@ -97,12 +85,14 @@ export function ProfitPanel({ storeId }: { storeId: string }) {
     for (const order of inRange) {
       const total = Number(order.total || 0);
       revenue += total;
-      channelFees += Math.round(total * (CHANNEL_FEE_RATES[order.channel || ''] || 0));
-      if (order.fulfillment_type === 'self_ship') shipping += SHIPPING_COST_PER_PARCEL;
+      channelFees += channelFee(order);
+      shipping += shippingCost(order);
 
       for (const item of order.order_items || []) {
         const product = products.get(item.product_id);
-        const cost = unitCost(product, Number(item.unit_price || 0)) * Number(item.quantity || 0);
+        // Older persisted sandboxes may predate cost_price; unitCost falls back
+        // to an estimate so margins stay plausible instead of showing 100%.
+        const cost = unitCost(product?.cost_price, item.unit_price) * Number(item.quantity || 0);
         cogs += cost;
         const entry = byProduct.get(item.product_id) || {
           name: product?.name || 'Product', units: 0, revenue: 0, cogs: 0,

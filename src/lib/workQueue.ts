@@ -2,7 +2,7 @@
 // The Hub queue, the daily brief, the alert bar, the bell and the sidebar
 // badges all read from buildWorkQueue, so their numbers always agree.
 
-import { buyerHistories, rtoRisk } from './rtoRisk';
+import { buyerHistories, rtoRisk, type BuyerHistory } from './rtoRisk';
 import { codAgeDays, codOutstanding, type CodRow } from './cash';
 
 export interface QueueOrder {
@@ -133,14 +133,40 @@ const NEXT_STEP: Record<string, { status: string; label: string }> = {
   ready: { status: 'in_transit', label: 'Hand to courier' },
 };
 
-export function isLiveOrder(order: QueueOrder) {
+type OrderState = Pick<QueueOrder, 'status' | 'fulfillment_status' | 'is_voided'>;
+type RiskFields = OrderState & Pick<QueueOrder, 'payment_type' | 'cod_confirmed_at' | 'total' | 'shipping_address' | 'channel' | 'fulfillment_type'>;
+
+export function isLiveOrder(order: OrderState) {
   return !order.is_voided
     && !['cancelled', 'declined', 'voided'].includes(order.status || '')
     && !['cancelled', 'declined'].includes(order.fulfillment_status || '');
 }
 
-export function isAwaitingDispatch(order: QueueOrder) {
+export function isAwaitingDispatch(order: OrderState) {
   return isLiveOrder(order) && PRE_DISPATCH.has(order.fulfillment_status || 'new');
+}
+
+/**
+ * A cash-on-delivery order that should be confirmed with the buyer before it
+ * ships. The queue, the Orders "COD to confirm" view and the order page all
+ * use this one rule.
+ */
+export function needsCodConfirmation(order: RiskFields, history?: BuyerHistory) {
+  return isAwaitingDispatch(order)
+    && order.payment_type === 'cod'
+    && !order.cod_confirmed_at
+    && rtoRisk(order, history).level !== 'low';
+}
+
+/**
+ * An order the store still holds whose dispatch promise has passed. Orders
+ * waiting on a COD confirmation are listed there instead, so the two views
+ * never count the same order twice.
+ */
+export function isPastDispatch(order: RiskFields & Pick<QueueOrder, 'sla_deadline'>, now = new Date(), history?: BuyerHistory) {
+  if (!isAwaitingDispatch(order) || needsCodConfirmation(order, history)) return false;
+  const deadline = order.sla_deadline ? new Date(order.sla_deadline).getTime() : NaN;
+  return Number.isFinite(deadline) && deadline < now.getTime();
 }
 
 /** One low-stock rule for the whole app. */
@@ -192,7 +218,7 @@ export function buildWorkQueue(snapshot: WorkspaceSnapshot, now = new Date()): W
 
     // Risky cash orders need a word with the buyer before they leave the shelf.
     const risk = rtoRisk(order, historyOf(order));
-    if (order.payment_type === 'cod' && !order.cod_confirmed_at && risk.level !== 'low') {
+    if (needsCodConfirmation(order, historyOf(order))) {
       const severity: TaskSeverity = risk.level === 'high' ? 'critical' : 'warning';
       tasks.push({
         id: `cod-confirm:${order.id}`, kind: 'cod_confirm', group: 'dispatch', severity,

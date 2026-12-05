@@ -10,10 +10,14 @@ import { StoreProvider } from "@/contexts/StoreContext";
 import { AICoachChatBubble } from "./components/ai-coach/AICoachChatBubble";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PageLoading } from "@/components/ui/page-loading";
+import { HubSkeleton } from "@/components/hub/HubSkeleton";
 import { getLoadingLayout } from "@/lib/loadingLayouts";
 import { WorkspaceShell } from "@/components/layout/SellerOSLayout";
-import { can } from "@/config/navigation";
+import { can, pageTitle } from "@/config/navigation";
+import { brand } from "@/config/brand";
 import { Pages, preloadCommonPages } from "@/routes/pages";
+
+const HOME_TITLE = typeof document !== "undefined" ? document.title : "";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
@@ -29,7 +33,10 @@ const {
 /** Shown inside the shell while a page's code arrives for the first time. */
 function PageFallback() {
   const { pathname } = useLocation();
-  return <PageLoading label="Loading page" variant={getLoadingLayout(pathname)} />;
+  const layout = getLoadingLayout(pathname);
+  // The Hub has a skeleton that matches it block for block.
+  if (layout === "hub") return <HubSkeleton />;
+  return <PageLoading label="Loading page" variant={layout} />;
 }
 
 function FullScreenLoading({ label }: { label: string }) {
@@ -50,6 +57,14 @@ function Workspace() {
   const { pathname } = useLocation();
 
   useEffect(() => { if (user && isApproved) preloadCommonPages(); }, [user, isApproved]);
+
+  // Each page starts at the top and names itself in the browser tab.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    const title = pageTitle(pathname);
+    document.title = title ? `${title} · ${brand.name}` : brand.name;
+    return () => { document.title = HOME_TITLE; };
+  }, [pathname]);
 
   if (loading) return <FullScreenLoading label="Checking access" />;
   if (!user) return <Navigate to="/auth" replace />;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { SellerOSLayout } from '@/components/layout/SellerOSLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { useStore } from '@/contexts/StoreContext';
@@ -7,12 +8,14 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PageLoading } from '@/components/ui/page-loading';
 import {
-  AlertTriangle, CheckCircle2, Clock, MessageCircle, PhoneOff,
-  RefreshCw, RotateCcw, Scale, Truck, User, XCircle,
+  AlertTriangle, ArrowRight, CheckCircle2, Clock, MessageCircle, PhoneOff,
+  RefreshCw, RotateCcw, Timer, Truck, User,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { orderMessage, waLink } from '@/lib/whatsapp';
+import { NDR_WINDOW_HOURS, duration } from '@/lib/workQueue';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspace';
 
 const fmt = (v: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(v);
 
@@ -24,6 +27,7 @@ interface NdrRecord {
   status: 'action_required' | 'reattempt_scheduled' | 'rto_initiated' | 'resolved';
   courier_remark: string | null;
   last_attempt_at: string;
+  created_at: string | null;
   order?: {
     id: string;
     order_number: string;
@@ -34,22 +38,20 @@ interface NdrRecord {
   } | null;
 }
 
-interface CourierDispute {
-  id: string;
-  order_number: string;
-  courier: string;
-  type: string;
-  status: string;
-  claimed_amount: number;
-  notes: string | null;
-  opened_at: string;
-}
+const HOUR = 60 * 60 * 1000;
 
-const DISPUTE_TYPE_LABELS: Record<string, string> = {
-  weight_dispute: 'Weight dispute',
-  damaged: 'Damaged in transit',
-  lost: 'Lost shipment',
-};
+/**
+ * How long is left to rescue a failed delivery. Couriers hold the parcel for
+ * about a day after the attempt; the Hub's queue counts down the same window.
+ */
+function rescueWindow(record: Pick<NdrRecord, 'created_at' | 'last_attempt_at'>, now: number) {
+  const raised = new Date(record.created_at || record.last_attempt_at || '').getTime();
+  if (!Number.isFinite(raised)) return null;
+  const deadline = raised + NDR_WINDOW_HOURS * HOUR;
+  const left = deadline - now;
+  if (left <= 0) return { deadline, label: 'Window closed — act now', urgent: true };
+  return { deadline, label: `${duration(left)} left to act`, urgent: left <= 8 * HOUR };
+}
 
 const STATUS_META: Record<NdrRecord['status'], { label: string; className: string }> = {
   action_required: { label: 'Action required', className: 'bg-destructive/10 text-destructive' },
@@ -71,35 +73,26 @@ export default function Ndr() {
   const storeId = currentStore?.id;
   const [loading, setLoading] = useState(true);
   const [records, setRecords] = useState<NdrRecord[]>([]);
-  const [disputes, setDisputes] = useState<CourierDispute[]>([]);
   const [showAll, setShowAll] = useState(false);
+  const refreshWorkspace = useWorkspaceRefresh();
+  // Re-read the clock every minute so the countdowns stay honest.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
   const fetchRecords = useCallback(async () => {
     if (!storeId) { setLoading(false); return; }
     setLoading(true);
-    const [ndrRes, disputeRes] = await Promise.all([
-      supabase
-        .from('ndr_records')
-        .select('*, order:orders(*)')
-        .eq('store_id', storeId)
-        .order('last_attempt_at', { ascending: false }),
-      supabase
-        .from('courier_disputes')
-        .select('*')
-        .eq('store_id', storeId)
-        .order('opened_at', { ascending: false }),
-    ]);
+    const ndrRes = await supabase
+      .from('ndr_records')
+      .select('*, order:orders(*)')
+      .eq('store_id', storeId)
+      .order('last_attempt_at', { ascending: false });
     setRecords((ndrRes.data || []) as NdrRecord[]);
-    setDisputes((disputeRes.data || []) as CourierDispute[]);
     setLoading(false);
   }, [storeId]);
-
-  const resolveDispute = async (dispute: CourierDispute, outcome: 'won' | 'lost') => {
-    const { error } = await supabase.from('courier_disputes').update({ status: outcome }).eq('id', dispute.id);
-    if (error) { toast.error('Update failed'); return; }
-    toast.success(outcome === 'won' ? `Claim won — ${fmt(Number(dispute.claimed_amount))} recovered` : 'Claim marked lost');
-    fetchRecords();
-  };
 
   useEffect(() => { fetchRecords(); }, [fetchRecords]);
 
@@ -107,7 +100,17 @@ export default function Ndr() {
     () => records.filter((r) => ['action_required', 'reattempt_scheduled'].includes(r.status)),
     [records]
   );
-  const visible = showAll ? records : active;
+  // Needs-action first, the one closest to its deadline at the top.
+  const visible = useMemo(() => {
+    const list = showAll ? records : active;
+    const left = (record: NdrRecord) => (record.status === 'action_required' ? rescueWindow(record, now)?.deadline ?? Infinity : Infinity);
+    return [...list].sort((a, b) => {
+      const ar = a.status === 'action_required', br = b.status === 'action_required';
+      if (ar !== br) return ar ? -1 : 1;
+      if (ar && br) return left(a) - left(b);
+      return new Date(b.last_attempt_at).getTime() - new Date(a.last_attempt_at).getTime();
+    });
+  }, [showAll, records, active, now]);
 
   const stats = useMemo(() => ({
     actionRequired: records.filter((r) => r.status === 'action_required').length,
@@ -130,6 +133,7 @@ export default function Ndr() {
     if (ndrRes.error || orderRes.error) { toast.error('Update failed'); return; }
     toast.success(message);
     fetchRecords();
+    void refreshWorkspace();
   };
 
   const handleReattempt = (record: NdrRecord) =>
@@ -167,7 +171,7 @@ export default function Ndr() {
 
   return (
     <SellerOSLayout>
-      <div className="mx-auto max-w-6xl space-y-5 animate-fade-in">
+      <div className="mx-auto max-w-6xl space-y-5">
         {/* Header */}
         <div className="page-heading">
           <div className="flex items-end justify-between gap-4">
@@ -186,26 +190,26 @@ export default function Ndr() {
 
         {/* Stats */}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4">
+          <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4">
             <p className="text-xs font-semibold text-muted-foreground">{t('Action required')}</p>
             <p className="mt-1 text-2xl font-bold text-destructive">{stats.actionRequired}</p>
           </div>
-          <div className="rounded-2xl border border-border bg-card p-4">
+          <div className="rounded-xl border border-border bg-card p-4">
             <p className="text-xs font-semibold text-muted-foreground">{t('Reattempts in progress')}</p>
             <p className="mt-1 text-2xl font-bold text-foreground">{stats.reattempts}</p>
           </div>
-          <div className="rounded-2xl border border-border bg-card p-4">
+          <div className="rounded-xl border border-border bg-card p-4">
             <p className="text-xs font-semibold text-muted-foreground">{t('RTO initiated')}</p>
             <p className="mt-1 text-2xl font-bold text-foreground">{stats.rto}</p>
           </div>
-          <div className="rounded-2xl border border-warning/30 bg-warning/5 p-4">
+          <div className="rounded-xl border border-warning/30 bg-warning/5 p-4">
             <p className="text-xs font-semibold text-muted-foreground">{t('COD value at risk')}</p>
             <p className="mt-1 text-2xl font-bold text-warning">{fmt(stats.codAtRisk)}</p>
           </div>
         </div>
 
         {/* Queue */}
-        <div className="rounded-2xl border border-border bg-card">
+        <div className="rounded-xl border border-border bg-card">
           <div className="flex items-center justify-between border-b border-border px-5 py-3">
             <h2 className="text-sm font-bold text-foreground">
               {showAll ? `All records (${records.length})` : `Needs action (${active.length})`}
@@ -231,6 +235,7 @@ export default function Ndr() {
                 const meta = STATUS_META[record.status];
                 const isActive = ['action_required', 'reattempt_scheduled'].includes(record.status);
                 const cod = record.order?.payment_type === 'cod';
+                const rescue = record.status === 'action_required' ? rescueWindow(record, now) : null;
                 return (
                   <div key={record.id} className="flex flex-col gap-3 px-5 py-4 lg:flex-row lg:items-center">
                     <div className="min-w-0 flex-1">
@@ -245,6 +250,11 @@ export default function Ndr() {
                           <Badge variant="outline" className="h-4 px-1.5 text-[9px] font-bold text-warning border-warning/40">
                             COD {fmt(Number(record.order?.total || 0))}
                           </Badge>
+                        )}
+                        {rescue && (
+                          <span className={cn('num flex items-center gap-1 text-xs font-medium', rescue.urgent ? 'text-destructive' : 'text-warning')}>
+                            <Timer className="h-3 w-3" aria-hidden="true" /> {rescue.label}
+                          </span>
                         )}
                         <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                           <Clock className="h-3 w-3" /> {timeAgo(record.last_attempt_at)} · attempt {record.attempts}
@@ -271,7 +281,7 @@ export default function Ndr() {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="h-8 gap-1 px-3 text-[11px] font-bold text-[#25D366] hover:text-[#1da851]"
+                          className="h-8 gap-1 px-3 text-[11px] font-bold text-success hover:text-success"
                           onClick={() => openWhatsApp(record)}
                         >
                           <MessageCircle className="h-3 w-3" /> {t('Ask customer')}
@@ -296,59 +306,17 @@ export default function Ndr() {
           )}
         </div>
 
-        {/* Courier disputes */}
-        <div className="rounded-2xl border border-border bg-card">
-          <div className="flex items-center justify-between border-b border-border px-5 py-3">
-            <div className="flex items-center gap-2">
-              <Scale className="h-4 w-4 text-primary" />
-              <h2 className="text-sm font-bold text-foreground">{t('Courier disputes')}</h2>
-            </div>
-            <span className="text-xs font-semibold text-muted-foreground">
-              {disputes.filter(d => d.status === 'open').length} open · {fmt(disputes.filter(d => d.status === 'open').reduce((s, d) => s + Number(d.claimed_amount), 0))} claimed
-            </span>
-          </div>
-          {disputes.length === 0 ? (
-            <p className="px-5 py-8 text-center text-sm text-muted-foreground">No disputes with couriers right now.</p>
-          ) : (
-            <div className="divide-y divide-border">
-              {disputes.map((dispute) => (
-                <div key={dispute.id} className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className="font-mono font-bold text-foreground">{dispute.order_number}</span>
-                      <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
-                        {DISPUTE_TYPE_LABELS[dispute.type] || dispute.type}
-                      </span>
-                      <span className={cn(
-                        'rounded-full px-2 py-0.5 text-[10px] font-bold',
-                        dispute.status === 'open' && 'bg-warning/10 text-warning',
-                        dispute.status === 'won' && 'bg-success/10 text-success',
-                        dispute.status === 'lost' && 'bg-destructive/10 text-destructive',
-                      )}>
-                        {dispute.status}
-                      </span>
-                      <span className="text-xs font-semibold text-foreground">{fmt(Number(dispute.claimed_amount))}</span>
-                    </div>
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground">{dispute.courier}{dispute.notes ? ` · ${dispute.notes}` : ''}</p>
-                  </div>
-                  {dispute.status === 'open' && (
-                    <div className="flex shrink-0 gap-2">
-                      <Button size="sm" variant="outline" className="h-8 gap-1 px-3 text-[11px] font-bold text-success hover:text-success" onClick={() => resolveDispute(dispute, 'won')}>
-                        <CheckCircle2 className="h-3 w-3" /> Won
-                      </Button>
-                      <Button size="sm" variant="outline" className="h-8 gap-1 px-3 text-[11px] font-bold text-destructive hover:text-destructive" onClick={() => resolveDispute(dispute, 'lost')}>
-                        <XCircle className="h-3 w-3" /> Lost
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        {/* Courier disputes now live with the rest of the money */}
+        <Link
+          to="/demo/finance?tab=disputes"
+          className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-3.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span>Courier disputes have moved to Finance</span>
+          <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+        </Link>
 
         {/* Playbook note */}
-        <div className="flex items-start gap-3 rounded-2xl border border-border bg-muted/40 px-5 py-4 text-xs text-muted-foreground">
+        <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 px-5 py-4 text-xs text-muted-foreground">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
           <p>
             <span className="font-semibold text-foreground">Playbook:</span> confirm with the customer on

@@ -10,6 +10,8 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json",
+    "test": "bun test",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -70,7 +72,6 @@
     "sonner": "^2.0.7",
     "tailwind-merge": "^2.6.0",
     "tailwindcss-animate": "^1.0.7",
-    "three": "^0.186.0",
     "vaul": "^1.1.2",
     "xlsx": "^0.18.5",
     "zod": "^4.1.13"
@@ -82,7 +83,6 @@
     "@types/node": "^22.16.5",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
-    "@types/three": "^0.186.0",
     "@vitejs/plugin-react-swc": "^3.11.0",
     "autoprefixer": "^10.4.21",
     "eslint": "^9.32.0",

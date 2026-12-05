@@ -32,7 +32,8 @@ export function dailyBrief(tasks: WorkTask[]): BriefPart[] {
     clauses.push([{ text: plural(summary.overdueDispatch, 'order'), strong: true, tone: 'critical' }, { text: ` ${summary.overdueDispatch === 1 ? 'is' : 'are'} past dispatch time` }]);
   }
   if (ndr.length > 0) {
-    const window = soonestNdr?.due && soonestNdr.due.includes('left') ? `, the first within ${soonestNdr.due.replace(' left to act', '')}` : '';
+    const left = soonestNdr?.due && soonestNdr.due.includes('left') ? soonestNdr.due.replace(' left to act', '') : null;
+    const window = !left ? '' : ndr.length === 1 ? `, with ${left} left` : `, the first within ${left}`;
     clauses.push([{ text: plural(ndr.length, 'failed delivery', 'failed deliveries'), strong: true, tone: 'critical' }, { text: ` can still be rescued${window}` }]);
   }
   if (summary.byKind.cod_confirm > 0) {

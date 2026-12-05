@@ -1,253 +1,103 @@
-import {
-  Component,
-  lazy,
-  Suspense,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion } from "framer-motion";
-import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  Code2,
-  Download,
-  Github,
-  Menu,
-  PackageCheck,
-  Pause,
-  Play,
-  ShoppingBag,
-  Boxes,
-  ChartNoAxesCombined,
-  ShieldCheck,
-} from "lucide-react";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { ArrowRight, ArrowUpRight, Check, Copy, Download, Github, Menu, Pause, Play } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
-import {
-  assets,
-  githubUrl,
-  workflow,
-  productGroups,
-  type ScreenName,
-} from "@/components/landing/content";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { demoPath, facts, features, githubUrl, navLinks, problems, questions, quickStart, runModes } from "@/components/landing/content";
+import { ProductStage } from "@/components/landing/ProductStage";
+import { Story } from "@/components/landing/Story";
+import { CoachTile, CommandTile, CounterTile, InvoiceTile, LanguageTile, QueueTile } from "@/components/landing/tiles";
 import "@/components/landing/landing.css";
 
-const ProductScene = lazy(() => import("@/components/landing/ProductScene"));
-class SceneBoundary extends Component<
-  { children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
-const nav = [
-  ["Product", "#product"],
-  ["Workflows", "#workflows"],
-  ["Developers", "#developers"],
-] as const;
-const groupIcons = [ShoppingBag, Boxes, ChartNoAxesCombined, ShieldCheck];
-const questions = [
-  [
-    "What can I do with SeeCen?",
-    "Manage orders, products, inventory, fulfillment, shipping, returns, customers, and finances. The Hub brings open work together; analytics helps you understand your sales.",
-  ],
-  [
-    "Do I need an account to try it?",
-    "No. The demo opens a sample store in your browser. Its orders, customers, and integrations are synthetic, so you can explore without connecting a real business.",
-  ],
-  [
-    "Where is my data stored?",
-    "The demo and My Store modes save data in this browser. Use the backup controls before clearing browser data or changing devices. A configured Supabase deployment provides shared data and real accounts.",
-  ],
-  [
-    "Can my team work together?",
-    "Yes, with your own hosted deployment and a configured Supabase backend. The source includes roles and approval workflows. The browser-local demo does not synchronize between devices or team members.",
-  ],
-  [
-    "Are integrations and AI live in the demo?",
-    "Demo integrations and AI guidance are simulated. Real integrations require credentials and setup. Live AI is configured on the server using AI_PROVIDER_API_KEY; no secret key is needed to explore the demo.",
-  ],
-  [
-    "Can I customize or self-host it?",
-    "Yes. SeeCen is MIT-licensed. Download or fork the source, adapt it to your business, and follow the installation and self-hosting guides. You manage your hosting and any third-party service costs.",
-  ],
-];
+const TILES = { queue: QueueTile, command: CommandTile, languages: LanguageTile, invoice: InvoiceTile, counter: CounterTile, coach: CoachTile };
+const MOTION_KEY = "seecen-landing-motion";
 
-function ProductImage({
-  screen,
-  eager = false,
-}: {
-  screen: ScreenName;
-  eager?: boolean;
-}) {
+function QuickStart() {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(quickStart.join("\n"));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch { /* clipboard unavailable */ }
+  };
   return (
-    <picture>
-      <source
-        media="(max-width: 767px)"
-        srcSet={assets[screen].mobile}
-        width="390"
-        height="844"
-      />
-      <img
-        src={assets[screen].desktop}
-        alt={assets[screen].alt}
-        width="1422"
-        height="800"
-        loading={eager ? "eager" : "lazy"}
-        fetchPriority={eager ? "high" : "auto"}
-        decoding="async"
-      />
-    </picture>
-  );
-}
-
-function Reveal({
-  children,
-  className = "",
-  enabled = true,
-}: {
-  children: ReactNode;
-  className?: string;
-  enabled?: boolean;
-}) {
-  const reduced = useReducedMotion();
-  if (reduced || !enabled) return <div className={className}>{children}</div>;
-  return (
-    <motion.div
-      className={className}
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.08 }}
-      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-    >
-      {children}
-    </motion.div>
+    <div className="lp-terminal">
+      <div className="lp-terminal-bar">
+        <span>Terminal</span>
+        <button type="button" onClick={copy} aria-label="Copy the quick start commands">
+          {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}{copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+      <pre><code>{quickStart.map(line => <span key={line}><i aria-hidden="true">$</i>{line}{"\n"}</span>)}</code></pre>
+      <p>Opens at <b>localhost:8080</b> with the sample store ready.</p>
+    </div>
   );
 }
 
 export default function Landing() {
   const reduced = useReducedMotion();
-  const [motionOn, setMotionOn] = useState(true);
-  const [sceneReady, setSceneReady] = useState(false);
-  const [workflowTab, setWorkflowTab] = useState("orders");
-  const [productTab, setProductTab] = useState("sell");
+  const narrow = useIsMobile(1024);
+  const [motionOn, setMotionOn] = useState(() => {
+    try { return localStorage.getItem(MOTION_KEY) !== "off"; } catch { return true; }
+  });
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const { canInstall, install, isStandalone } = usePwaInstall();
   const animated = motionOn && !reduced;
+
+  const heroRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
+  const tilt = useTransform(scrollYProgress, [0, 0.5], [16, 0]);
+  const lift = useTransform(scrollYProgress, [0, 0.5], [0, -36]);
+  const grow = useTransform(scrollYProgress, [0, 0.5], [0.94, 1]);
+
+  // The page is dark from edge to edge, including the overscroll area.
   useEffect(() => {
-    if (!animated) return;
-    const timer = window.setTimeout(() => setSceneReady(true), 700);
-    return () => window.clearTimeout(timer);
-  }, [animated]);
+    document.documentElement.classList.add("lp-page");
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { document.documentElement.classList.remove("lp-page"); window.removeEventListener("scroll", onScroll); };
+  }, []);
+
+  const toggleMotion = () => {
+    setMotionOn(value => {
+      try { localStorage.setItem(MOTION_KEY, value ? "off" : "on"); } catch { /* storage unavailable */ }
+      return !value;
+    });
+  };
 
   return (
-    <main className={`lp ${animated ? "" : "lp-still"}`}>
-      <a className="lp-skip" href="#product">
-        Skip to product
-      </a>
-      <header className="lp-header">
-        <div className="lp-container lp-header-inner">
-          <a href="#home" className="lp-brand" aria-label="SeeCen home">
-            <BrandMark className="lp-brand-mark" />
-            SeeCen
-            <span className="lp-brand-divider" />
-            <span className="lp-brand-note">Seller workspace</span>
-          </a>
-          <nav aria-label="Main navigation" className="lp-desktop-nav">
-            {nav.map(([label, href]) => (
-              <a key={href} href={href}>
-                {label}
-              </a>
-            ))}
+    <div className="lp dark" data-motion={animated ? "on" : "off"}>
+      <a href="#story" className="lp-skip">Skip to the product story</a>
+
+      <header className="lp-nav" data-scrolled={scrolled || undefined}>
+        <div className="lp-container lp-nav-inner">
+          <a href="#home" className="lp-brand" aria-label="SeeCen home"><BrandMark className="h-7 w-7 rounded-lg" /><span>SeeCen</span></a>
+          <nav aria-label="Main navigation" className="lp-nav-links">
+            {navLinks.map(([label, href]) => <a key={href} href={href}>{label}</a>)}
           </nav>
-          <div className="lp-header-actions">
-            <button
-              type="button"
-              className="lp-motion"
-              aria-label={animated ? "Pause motion" : "Enable motion"}
-              aria-pressed={animated}
-              onClick={() => setMotionOn((value) => !value)}
-              disabled={!!reduced}
-              title={
-                reduced
-                  ? "Reduced motion is enabled on your device"
-                  : animated
-                    ? "Pause motion"
-                    : "Enable motion"
-              }
-            >
-              {animated ? <Pause /> : <Play />}
+          <div className="lp-nav-actions">
+            <button type="button" className="lp-icon-btn" onClick={toggleMotion} disabled={!!reduced} aria-pressed={!animated} aria-label={animated ? "Pause motion" : "Enable motion"} title={reduced ? "Your device asks for reduced motion" : undefined}>
+              {animated ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
             </button>
-            <a
-              className="lp-github"
-              href={githubUrl}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="SeeCen on GitHub"
-            >
-              <Github size={18} />
-            </a>
-            <Button asChild className="lp-header-demo">
-              <Link to="/demo/dashboard">
-                Try the demo <ArrowUpRight />
-              </Link>
-            </Button>
-            <Sheet>
+            <a className="lp-icon-btn" href={githubUrl} target="_blank" rel="noreferrer" aria-label="SeeCen on GitHub"><Github aria-hidden="true" /></a>
+            <Link to={demoPath} className="lp-btn lp-btn-primary lp-btn-sm">Open the demo</Link>
+            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
-                <button
-                  type="button"
-                  className="lp-menu"
-                  aria-label="Open navigation"
-                >
-                  <Menu />
-                </button>
+                <button type="button" className="lp-icon-btn lp-menu-btn" aria-label="Open navigation"><Menu aria-hidden="true" /></button>
               </SheetTrigger>
-              <SheetContent>
-                <SheetTitle>
-                  <span className="flex items-center gap-2">
-                    <BrandMark className="h-7 w-7" />
-                    SeeCen
-                  </span>
-                </SheetTitle>
-                <SheetDescription className="sr-only">
-                  Product, workflows, and developer resources.
-                </SheetDescription>
-                <nav className="lp-mobile-nav" aria-label="Mobile navigation">
-                  {nav.map(([label, href]) => (
-                    <SheetClose key={href} asChild>
-                      <a href={href}>
-                        {label}
-                        <ArrowUpRight size={16} />
-                      </a>
-                    </SheetClose>
-                  ))}
-                  <a href={githubUrl} target="_blank" rel="noreferrer">
-                    GitHub <Github size={16} />
-                  </a>
+              <SheetContent side="right" className="dark w-[280px] border-white/10 bg-[#0b0b0e] text-white">
+                <SheetTitle className="text-white">SeeCen</SheetTitle>
+                <SheetDescription className="sr-only">Jump to a section of this page.</SheetDescription>
+                <nav aria-label="Mobile navigation" className="mt-6 grid gap-1 text-[17px]">
+                  {navLinks.map(([label, href]) => <a key={href} href={href} onClick={() => setMenuOpen(false)} className="rounded-md px-2 py-3 text-white/80 hover:bg-white/5 hover:text-white">{label}</a>)}
+                  <a href={githubUrl} target="_blank" rel="noreferrer" className="rounded-md px-2 py-3 text-white/80 hover:bg-white/5 hover:text-white">GitHub</a>
                 </nav>
               </SheetContent>
             </Sheet>
@@ -255,409 +105,159 @@ export default function Landing() {
         </div>
       </header>
 
-      <section id="home" className="lp-hero">
-        <div className="lp-container lp-hero-copy">
-          <p className="lp-eyebrow">
-            <span className="lp-live-dot" />
-            Open source. Ready for your working day.
-          </p>
-          <h1>
-            SeeCen<span>.</span>
-          </h1>
-          <p className="lp-hero-subtitle">One workspace. Every order.</p>
-          <p className="lp-hero-description">
-            From the first sale to the final settlement.
-            <br />
-            Bring your orders, stock, customers, and finances together.
-          </p>
-          <div className="lp-hero-actions">
-            <Button asChild>
-              <Link to="/demo/dashboard">
-                Explore the demo <ArrowRight />
-              </Link>
-            </Button>
-            <Button variant="outline" asChild>
-              <a href={githubUrl} target="_blank" rel="noreferrer">
-                <Github />
-                Build with SeeCen
-              </a>
-            </Button>
-          </div>
-          <p className="lp-hero-note">
-            Sample store included
-            <span />
-            No signup needed
-          </p>
-        </div>
-        <div
-          className="lp-scene-slot lp-scene-hero"
-          data-screen="hub"
-          data-scene="hero"
-        >
-          <div className="lp-scene-poster">
-            <ProductImage screen="hub" eager />
-          </div>
-        </div>
-        <div className="lp-hero-caption">
-          <span>THE SEECEN WORKSPACE</span>
-          <a href="#workflows">
-            Take a closer look <ArrowDown size={14} />
-          </a>
-        </div>
-      </section>
-      {sceneReady && animated && (
-        <SceneBoundary>
-          <Suspense fallback={null}>
-            <ProductScene />
-          </Suspense>
-        </SceneBoundary>
-      )}
-
-      <section className="lp-overview lp-container">
-        <p className="lp-eyebrow">Less switching. More doing.</p>
-        <h2>
-          The whole day,
-          <br />
-          <span>in one place.</span>
-        </h2>
-        <div className="lp-overview-items">
-          {[
-            {
-              icon: ShoppingBag,
-              title: "Keep orders moving",
-              copy: "Find the next order, check its status, and take action.",
-            },
-            {
-              icon: Boxes,
-              title: "Stay ahead of stock",
-              copy: "Know what is available and what needs replenishing.",
-            },
-            {
-              icon: ChartNoAxesCombined,
-              title: "See the full picture",
-              copy: "Track sales, settlements, and work that needs attention.",
-            },
-          ].map((item) => (
-            <Reveal
-              enabled={animated}
-              key={item.title}
-              className="lp-overview-item"
-            >
-              <item.icon size={21} />
-              <h3>{item.title}</h3>
-              <p>{item.copy}</p>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      <section id="workflows" className="lp-workflows">
-        <div className="lp-container">
-          <div className="lp-section-title">
-            <div>
-              <p className="lp-eyebrow">Connected workflows</p>
-              <h2>
-                From placed
-                <br />
-                to on its way.
-              </h2>
+      <main>
+        <section id="home" ref={heroRef} className="lp-hero">
+          <div aria-hidden="true" className="lp-hero-light" />
+          <div className="lp-container lp-hero-copy">
+            <p className="lp-pill"><span aria-hidden="true" />Open source<i aria-hidden="true">·</i>MIT licensed<i aria-hidden="true">·</i>No signup</p>
+            <h1>Every order,<br /><em>from placed to paid.</em></h1>
+            <p className="lp-lead">SeeCen is the command center for online sellers in India. It shows what needs you today, catches risky cash orders before they ship, and tells you exactly where your money is.</p>
+            <div className="lp-cta-row">
+              <Link to={demoPath} className="lp-btn lp-btn-primary">Open the live demo<ArrowRight aria-hidden="true" /></Link>
+              <a href={githubUrl} target="_blank" rel="noreferrer" className="lp-btn lp-btn-ghost"><Github aria-hidden="true" />Get the source</a>
             </div>
-            <p>
-              A clear handoff at every step.
-              <br />
-              The right information, where you need it.
-            </p>
+            <p className="lp-note">A sample store is included. Nothing to install.</p>
           </div>
-          <Tabs
-            value={workflowTab}
-            onValueChange={setWorkflowTab}
-            className="lp-workflow-tabs"
-          >
-            <TabsList aria-label="Order workflow" className="lp-workflow-list">
-              {workflow.map((item, i) => (
-                <TabsTrigger key={item.screen} value={item.screen}>
-                  <span className="lp-step-number">0{i + 1}</span>
-                  <span>{item.label}</span>
-                  <ArrowUpRight size={16} />
-                </TabsTrigger>
+          <div className="lp-container lp-hero-stage">
+            <motion.div className="lp-tilt" style={animated ? { rotateX: tilt, y: lift, scale: grow } : undefined}>
+              <ProductStage />
+            </motion.div>
+            <p className="lp-caption-line">The actual interface, running on synthetic sample data.</p>
+          </div>
+        </section>
+
+        <section className="lp-facts" aria-label="At a glance">
+          <dl className="lp-container">
+            {facts.map(fact => <div key={fact.label}><dt>{fact.value}</dt><dd>{fact.label}</dd></div>)}
+          </dl>
+        </section>
+
+        <section className="lp-section lp-problem" aria-labelledby="lp-problem">
+          <div className="lp-container">
+            <p className="lp-eyebrow">Why SeeCen exists</p>
+            <h2 id="lp-problem">Selling is the easy part.<br /><em>The money is lost afterwards.</em></h2>
+            <p className="lp-lead">In the parcels that come back, the failed deliveries nobody chased, and the courier cash that was never counted.</p>
+            <ul className="lp-stats">
+              {problems.map(item => (
+                <li key={item.figure}>
+                  <p className="lp-stat-figure">{item.figure}</p>
+                  <p className="lp-stat-claim">{item.claim}</p>
+                  <p className="lp-stat-detail">{item.detail}</p>
+                  <a href={item.source.href} target="_blank" rel="noreferrer" className="lp-source">{item.source.label}<ArrowUpRight aria-hidden="true" /></a>
+                </li>
               ))}
-            </TabsList>
-            {workflow.map((item) => (
-              <TabsContent
-                key={item.screen}
-                value={item.screen}
-                className="lp-workflow-panel"
-              >
-                <div className="lp-workflow-copy">
-                  <PackageCheck size={22} />
-                  <h3>{item.title}</h3>
-                  <p>{item.body}</p>
-                  <Link className="lp-text-link" to={item.path}>
-                    Explore {item.label.toLowerCase()} <ArrowRight size={16} />
-                  </Link>
-                  <p className="lp-proof-label">
-                    Actual interface. Synthetic sample data.
-                  </p>
-                </div>
-                <div className="lp-product-frame">
-                  <div className="lp-frame-toolbar">
-                    <span className="lp-window-dots">
-                      <i />
-                      <i />
-                      <i />
-                    </span>
-                    <span>SeeCen / {item.label}</span>
-                    <ArrowUpRight size={12} />
-                  </div>
-                  <ProductImage screen={item.screen} />
-                </div>
-              </TabsContent>
-            ))}
-          </Tabs>
-        </div>
-      </section>
-
-      <section id="product" className="lp-product lp-container">
-        <div className="lp-section-title">
-          <div>
-            <p className="lp-eyebrow">Made for the moving parts</p>
-            <h2>
-              Your business.
-              <br />A little more connected.
-            </h2>
+            </ul>
+            <p className="lp-footnote">Industry estimates from 2026 reports by commerce and logistics firms. Figures vary by source and describe the market, not SeeCen's results.</p>
           </div>
-          <p>
-            Start with the task in front of you.
-            <br />
-            Find everything else alongside it.
-          </p>
-        </div>
-        <Tabs value={productTab} onValueChange={setProductTab}>
-          <TabsList className="lp-product-tabs" aria-label="Product areas">
-            {productGroups.map((group, i) => {
-              const Icon = groupIcons[i];
-              return (
-                <TabsTrigger key={group.id} value={group.id}>
-                  <Icon size={17} />
-                  {group.label}
-                </TabsTrigger>
-              );
-            })}
-          </TabsList>
-          {productGroups.map((group) => (
-            <TabsContent
-              key={group.id}
-              value={group.id}
-              className="lp-product-panel"
-            >
-              <div className="lp-product-frame">
-                <ProductImage screen={group.screen} />
-              </div>
-              <div className="lp-product-details">
-                <h3>{group.title}</h3>
-                <ul>
-                  {group.points.map((point) => (
-                    <li key={point}>
-                      <Check size={16} />
-                      {point}
-                    </li>
-                  ))}
-                </ul>
-                <Button variant="outline" asChild>
-                  <Link to={group.path}>
-                    {group.cta}
-                    <ArrowUpRight />
-                  </Link>
-                </Button>
-              </div>
-            </TabsContent>
-          ))}
-        </Tabs>
-      </section>
+        </section>
 
-      <section id="developers" className="lp-start">
-        <div className="lp-container">
-          <div className="lp-section-title">
+        <section id="story" className="lp-story" aria-labelledby="lp-story">
+          <div className="lp-container lp-story-head">
+            <p className="lp-eyebrow">Follow one order</p>
+            <h2 id="lp-story">Six moments where<br /><em>an order makes or loses money.</em></h2>
+            <p className="lp-lead">Order SC-1223 is worth ₹9,870. Here is what happens to it, and what SeeCen does at each step.</p>
+          </div>
+          <Story pinned={animated && !narrow} />
+        </section>
+
+        <section id="features" className="lp-section" aria-labelledby="lp-features">
+          <div className="lp-container">
+            <p className="lp-eyebrow">Built for the working day</p>
+            <h2 id="lp-features">Everything a seller touches,<br /><em>in one calm workspace.</em></h2>
+            <ul className="lp-bento">
+              {features.map(feature => {
+                const Tile = TILES[feature.id];
+                return (
+                  <li key={feature.id} data-tile={feature.id}>
+                    <div className="lp-bento-copy"><h3>{feature.title}</h3><p>{feature.body}</p></div>
+                    <div className="lp-bento-visual" aria-hidden="true" inert><Tile /></div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+
+        <section id="open-source" className="lp-section lp-open" aria-labelledby="lp-open">
+          <div className="lp-container lp-open-grid">
             <div>
-              <p className="lp-eyebrow">Two ways in</p>
-              <h2>
-                Run your store.
-                <br />
-                Or make it your own.
-              </h2>
+              <p className="lp-eyebrow">Open source</p>
+              <h2 id="lp-open">Free, open,<br /><em>and yours to run.</em></h2>
+              <p className="lp-lead">No subscription and no lock-in. SeeCen is MIT licensed: read the code, change it, put your own name on it, and keep your data where you want it.</p>
+              <ul className="lp-modes">
+                {runModes.map(mode => (
+                  <li key={mode.name}>
+                    <p>{mode.name}<span>{mode.setup}</span></p>
+                    <p>{mode.detail}</p>
+                  </li>
+                ))}
+              </ul>
+              <div className="lp-cta-row">
+                <a href={githubUrl} target="_blank" rel="noreferrer" className="lp-btn lp-btn-primary"><Github aria-hidden="true" />View on GitHub</a>
+                <a href={`${githubUrl}/archive/refs/heads/main.zip`} className="lp-btn lp-btn-ghost"><Download aria-hidden="true" />Source ZIP</a>
+              </div>
+              <p className="lp-links">
+                <a href={`${githubUrl}/blob/main/SELF_HOSTING.md`} target="_blank" rel="noreferrer">Self-hosting guide<ArrowUpRight aria-hidden="true" /></a>
+                {canInstall && !isStandalone
+                  ? <button type="button" onClick={() => void install()}>Install as an app<ArrowUpRight aria-hidden="true" /></button>
+                  : <a href={`${githubUrl}/blob/main/INSTALL.md`} target="_blank" rel="noreferrer">Install on Windows, Mac or Linux<ArrowUpRight aria-hidden="true" /></a>}
+              </p>
             </div>
-            <span className="lp-license">
-              <Code2 size={16} /> MIT licensed
-            </span>
+            <div>
+              <QuickStart />
+              <div className="lp-honest">
+                <h3>What the demo is, and is not</h3>
+                <p>The demo keeps browser-local data: a sample store saved on your device, with backups you can export. Marketplace and courier connections in the demo are simulated, and the AI coach runs on built-in rules. Connecting real services takes your own credentials and setup.</p>
+              </div>
+            </div>
           </div>
-          <div className="lp-start-grid">
-            <Reveal enabled={animated} className="lp-start-option">
-              <ShoppingBag size={25} />
-              <p className="lp-eyebrow">For sellers & teams</p>
-              <h3>
-                Start with a store,
-                <br />
-                not a setup guide.
-              </h3>
-              <p>
-                Explore a working sample store. Try an order, check the stock,
-                and see how the pieces fit before connecting your business.
-              </p>
-              <div className="lp-start-links">
-                <Button asChild>
-                  <Link to="/demo/dashboard">
-                    Open the demo
-                    <ArrowRight />
-                  </Link>
-                </Button>
-                {canInstall && !isStandalone ? (
-                  <Button variant="outline" onClick={() => void install()}>
-                    <Download />
-                    Install app
-                  </Button>
-                ) : (
-                  <a
-                    className="lp-text-link"
-                    href={`${githubUrl}/blob/main/INSTALL.md`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Installation options
-                    <ArrowUpRight size={15} />
-                  </a>
-                )}
-              </div>
-              <p className="lp-fine-print">
-                Browser-local data. Export backups from the app.
-              </p>
-            </Reveal>
-            <Reveal enabled={animated} className="lp-start-option">
-              <Code2 size={25} />
-              <p className="lp-eyebrow">For developers & builders</p>
-              <h3>
-                Your workflow.
-                <br />
-                Your source code.
-              </h3>
-              <p>
-                Fork the React app, adapt the workflows, and connect your
-                Supabase backend for shared data, team access, and real
-                accounts.
-              </p>
-              <div className="lp-code-line">
-                <span>React</span>
-                <span>TypeScript</span>
-                <span>Supabase</span>
-                <span>shadcn/ui</span>
-              </div>
-              <div className="lp-start-links">
-                <Button variant="outline" asChild>
-                  <a href={githubUrl} target="_blank" rel="noreferrer">
-                    <Github />
-                    Get the source
-                    <ArrowUpRight />
-                  </a>
-                </Button>
-                <a
-                  className="lp-text-link"
-                  href={`${githubUrl}/archive/refs/heads/main.zip`}
-                >
-                  <Download size={15} />
-                  Source ZIP
-                </a>
-              </div>
-              <a
-                className="lp-text-link lp-docs-link"
-                href={`${githubUrl}/blob/main/SELF_HOSTING.md`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Read the self-hosting guide
-                <ArrowRight size={15} />
-              </a>
-            </Reveal>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="lp-faq lp-container">
-        <div>
-          <p className="lp-eyebrow">Good to know</p>
-          <h2>
-            A few things,
-            <br />
-            before you start.
-          </h2>
-          <a
-            className="lp-text-link"
-            href={`${githubUrl}/blob/main/SELF_HOSTING.md`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Read the docs
-            <ArrowUpRight size={15} />
-          </a>
-        </div>
-        <Accordion type="single" collapsible>
-          {questions.map(([question, answer], i) => (
-            <AccordionItem value={`faq-${i}`} key={question}>
-              <AccordionTrigger>{question}</AccordionTrigger>
-              <AccordionContent>{answer}</AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </section>
-      <section className="lp-closing">
-        <div className="lp-container">
-          <BrandMark className="h-10 w-10" />
-          <h2>
-            A clearer way
-            <br />
-            to run your day.
-          </h2>
-          <div className="lp-hero-actions">
-            <Button asChild>
-              <Link to="/demo/dashboard">
-                Try SeeCen
-                <ArrowRight />
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <a href={githubUrl} target="_blank" rel="noreferrer">
-                <Github />
-                Build with SeeCen
-              </a>
-            </Button>
+        <section className="lp-section lp-faq" aria-labelledby="lp-faq">
+          <div className="lp-container lp-faq-grid">
+            <div>
+              <p className="lp-eyebrow">Good to know</p>
+              <h2 id="lp-faq">Questions, <em>answered plainly.</em></h2>
+            </div>
+            <Accordion type="single" collapsible className="lp-accordion">
+              {questions.map(([question, answer], index) => (
+                <AccordionItem key={question} value={`q${index}`}>
+                  <AccordionTrigger>{question}</AccordionTrigger>
+                  <AccordionContent>{answer}</AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
           </div>
+        </section>
+
+        <section className="lp-close" aria-labelledby="lp-close">
+          <div aria-hidden="true" className="lp-close-light" />
+          <div className="lp-container">
+            <BrandMark className="mx-auto h-12 w-12 rounded-xl" />
+            <h2 id="lp-close">See what needs you today.</h2>
+            <p className="lp-lead">Open the sample store and look around. It takes about a minute.</p>
+            <div className="lp-cta-row">
+              <Link to={demoPath} className="lp-btn lp-btn-primary">Open the live demo<ArrowRight aria-hidden="true" /></Link>
+              <a href={githubUrl} target="_blank" rel="noreferrer" className="lp-btn lp-btn-ghost"><Github aria-hidden="true" />Star on GitHub</a>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="lp-footer">
+        <div className="lp-container">
+          <div className="lp-footer-brand">
+            <a href="#home" className="lp-brand"><BrandMark className="h-6 w-6 rounded-md" /><span>SeeCen</span></a>
+            <p>The open-source command center for online sellers.</p>
+          </div>
+          <nav aria-label="Footer">
+            <div><p>Product</p><Link to={demoPath}>Live demo</Link><a href="#story">The story</a><a href="#features">Features</a></div>
+            <div><p>Run it</p><a href={`${githubUrl}/blob/main/INSTALL.md`} target="_blank" rel="noreferrer">Install guide</a><a href={`${githubUrl}/blob/main/SELF_HOSTING.md`} target="_blank" rel="noreferrer">Self-hosting</a><a href={`${githubUrl}/archive/refs/heads/main.zip`}>Source ZIP</a></div>
+            <div><p>Project</p><a href={githubUrl} target="_blank" rel="noreferrer">GitHub</a><a href={`${githubUrl}/issues`} target="_blank" rel="noreferrer">Report an issue</a><a href={`${githubUrl}/blob/main/LICENSE`} target="_blank" rel="noreferrer">MIT license</a></div>
+          </nav>
+          <p className="lp-legal">© {new Date().getFullYear()} SeeCen contributors. Sample data on this page is synthetic.</p>
         </div>
-      </section>
-      <footer className="lp-footer lp-container">
-        <a className="lp-brand" href="#home">
-          <BrandMark className="lp-brand-mark" />
-          SeeCen
-        </a>
-        <p>Open-source seller operations.</p>
-        <nav aria-label="Footer">
-          <a
-            href={`${githubUrl}/blob/main/SELF_HOSTING.md`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Documentation
-          </a>
-          <a href={githubUrl} target="_blank" rel="noreferrer">
-            GitHub
-          </a>
-          <a
-            href={`${githubUrl}/blob/main/LICENSE`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            MIT license
-          </a>
-        </nav>
-        <small>{new Date().getFullYear()} SeeCen</small>
       </footer>
-    </main>
+    </div>
   );
 }

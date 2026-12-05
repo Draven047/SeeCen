@@ -32,7 +32,7 @@ export function SellerOSBottomNav() {
         key={item.path}
         to={item.path}
         end={item.exact}
-        aria-label={count > 0 ? `${t(label)}, ${count} need attention` : t(label)}
+        aria-label={count > 0 ? `${t(label)}, ${count} ${count === 1 ? 'needs' : 'need'} attention` : t(label)}
         aria-current={active ? 'page' : undefined}
         className="group flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >

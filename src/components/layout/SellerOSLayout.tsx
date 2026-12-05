@@ -6,11 +6,9 @@ import { WarningBannerSystem } from './WarningBannerSystem';
 import { CommandPalette } from './CommandPalette';
 import { IncomingOrderAlert } from '@/components/orders/IncomingOrderAlert';
 import { KeyboardShortcutsDialog } from './KeyboardShortcutsDialog';
-import { NewOrderFAB } from './NewOrderFAB';
 import { SidebarProvider, useSidebar } from '@/contexts/SidebarContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
-import { useLocation } from 'react-router-dom';
 
 // True once the persistent shell is on screen. Pages still wrap themselves in
 // <SellerOSLayout>; inside the shell that wrapper renders only its children,
@@ -20,12 +18,6 @@ const InsideShell = createContext(false);
 function Frame({ children }: { children: ReactNode }) {
   const { collapsed } = useSidebar();
   const isMobile = useIsMobile();
-  const { pathname } = useLocation();
-  const path = pathname.replace(/\/$/, '');
-  // The floating button would cover controls on the two order screens and
-  // repeats the Hub's own "New order" button.
-  const showFab = isMobile && !['/demo/orders', '/demo/orders/new'].includes(path);
-
   return (
     <div className="workspace min-h-dvh bg-background">
       <a href="#workspace-main" className="sr-only fixed left-4 top-3 z-[100] rounded-md bg-foreground px-4 py-3 text-sm text-background focus:not-sr-only">Skip to content</a>
@@ -47,7 +39,6 @@ function Frame({ children }: { children: ReactNode }) {
 
       {isMobile && <SellerOSBottomNav />}
       <IncomingOrderAlert />
-      {showFab && <NewOrderFAB />}
       <CommandPalette />
       <KeyboardShortcutsDialog />
     </div>

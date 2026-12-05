@@ -44,8 +44,10 @@ export function QueueRow({ task, busy, onAction, messageHref, inert }: QueueRowP
         </p>
         <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
           <span className="sr-only">{KIND_LABEL[task.kind]}: </span>{task.reason}
-          {task.due && <><span aria-hidden="true" className="mx-1.5 text-border-strong">·</span><span className={cn('font-medium', tone)}>{task.due}</span></>}
+          {task.due && <span className="hidden sm:inline"><span aria-hidden="true" className="mx-1.5 text-border-strong">·</span><span className={cn('font-medium', tone)}>{task.due}</span></span>}
         </p>
+        {/* On a phone the deadline gets its own line so it is never cut off. */}
+        {task.due && <p className={cn('mt-0.5 truncate text-[13px] font-medium sm:hidden', tone)}>{task.due}</p>}
       </div>
       <p className="num self-start pt-0.5 text-right text-[14px] font-medium text-foreground sm:self-center sm:pt-0">
         {task.amount ? formatCurrency(task.amount) : <span className="sr-only">No amount</span>}

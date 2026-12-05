@@ -12,7 +12,7 @@ The app is designed to be easy to try, fork, and self-host. It runs out of the b
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FDraven047%2FSeeCen)
 
-![SeeCen dashboard](public/landing-hub.png)
+![SeeCen: every order, from placed to paid](public/social/og-v1.png)
 
 ## What SeeCen Includes
 

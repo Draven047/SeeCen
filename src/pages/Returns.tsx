@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { TableRowsLoading } from '@/components/ui/page-loading';
 import { supabase } from '@/integrations/supabase/client';
@@ -16,6 +17,9 @@ import { RotateCcw, Plus, CheckCircle, XCircle, Clock, Package, Search } from 'l
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { useFinanceAudit } from '@/hooks/useFinanceAudit';
+import { useStore } from '@/contexts/StoreContext';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspace';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface ReturnRequest {
   id: string;
@@ -55,10 +59,10 @@ interface OrderForReturn {
 }
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.ElementType }> = {
-  pending: { label: 'Pending', color: 'bg-yellow-500/10 text-yellow-600', icon: Clock },
-  approved: { label: 'Approved', color: 'bg-blue-500/10 text-blue-600', icon: CheckCircle },
-  rejected: { label: 'Rejected', color: 'bg-red-500/10 text-red-600', icon: XCircle },
-  completed: { label: 'Completed', color: 'bg-emerald-500/10 text-emerald-600', icon: Package },
+  pending: { label: 'Pending', color: 'bg-warning/10 text-warning', icon: Clock },
+  approved: { label: 'Approved', color: 'bg-info/10 text-info', icon: CheckCircle },
+  rejected: { label: 'Rejected', color: 'bg-destructive/10 text-destructive', icon: XCircle },
+  completed: { label: 'Completed', color: 'bg-success/10 text-success', icon: Package },
 };
 
 export default function Returns() {
@@ -67,6 +71,21 @@ export default function Returns() {
   const [returns, setReturns] = useState<ReturnRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const { currentStore } = useStore();
+  const storeId = currentStore?.id;
+  const refreshWorkspace = useWorkspaceRefresh();
+  // The status filter lives in the URL (?status=pending) so the Hub can link
+  // straight to the requests it counted.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const statusParam = searchParams.get('status') || '';
+  const statusFilter = STATUS_CONFIG[statusParam] ? statusParam : 'all';
+  const setStatusFilter = (value: string) => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      if (value === 'all') next.delete('status'); else next.set('status', value);
+      return next;
+    }, { replace: true });
+  };
 
   // Create return dialog
   const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -85,14 +104,18 @@ export default function Returns() {
   const [processAction, setProcessAction] = useState<'approved' | 'rejected'>('approved');
   const [processNotes, setProcessNotes] = useState('');
 
-  useEffect(() => { fetchReturns(); }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { fetchReturns(); }, [storeId]);
 
   const fetchReturns = async () => {
     setLoading(true);
-    const { data } = await supabase
+    // Scoped to the store chosen in the workspace, like the Hub's count.
+    let query = supabase
       .from('return_requests')
       .select('*, order:orders(order_number, invoice_number, total, store_id), customer:customers(name)')
       .order('created_at', { ascending: false });
+    if (storeId) query = query.eq('store_id', storeId);
+    const { data } = await query;
     setReturns((data as unknown as ReturnRequest[]) || []);
     setLoading(false);
   };
@@ -239,6 +262,7 @@ export default function Returns() {
       setProcessingReturn(null);
       setProcessNotes('');
       fetchReturns();
+      void refreshWorkspace();
     } catch (e: any) {
       toast.error(e.message || 'Failed to process return');
     } finally {
@@ -260,11 +284,16 @@ export default function Returns() {
   const fmt = (v: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(v);
   const canProcess = role === 'admin' || role === 'operations' || role === 'manager';
 
-  const filtered = returns.filter(r =>
+  const searched = returns.filter(r =>
     !search || r.order?.order_number?.toLowerCase().includes(search.toLowerCase()) ||
     r.customer?.name?.toLowerCase().includes(search.toLowerCase()) ||
     r.reason?.toLowerCase().includes(search.toLowerCase())
   );
+  const filtered = statusFilter === 'all' ? searched : searched.filter(r => r.status === statusFilter);
+  const statusOptions = [
+    { key: 'all', label: 'All', count: searched.length },
+    ...Object.entries(STATUS_CONFIG).map(([key, cfg]) => ({ key, label: cfg.label, count: searched.filter(r => r.status === key).length })),
+  ];
 
   return (
     <DashboardLayout>
@@ -285,6 +314,16 @@ export default function Returns() {
           <Input placeholder="Search by order, customer, reason…" value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
         </div>
 
+        <Tabs value={statusFilter} onValueChange={setStatusFilter}>
+          <TabsList aria-label="Return status" className="w-full justify-start overflow-x-auto">
+            {statusOptions.map(option => (
+              <TabsTrigger key={option.key} value={option.key} className="gap-2">
+                {option.label} <span className="num text-xs text-muted-foreground">{option.count}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+
         {/* Returns Table */}
         <div className="glass-card overflow-hidden">
           <Table>
@@ -304,7 +343,7 @@ export default function Returns() {
               {loading ? (
                 <TableRowsLoading columns={8} label="Loading returns" />
               ) : filtered.length === 0 ? (
-                <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No return requests found</TableCell></TableRow>
+                <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">{statusFilter === 'pending' && !search ? 'No returns are waiting for a decision' : 'No return requests found'}</TableCell></TableRow>
               ) : filtered.map(r => {
                 const cfg = STATUS_CONFIG[r.status] || STATUS_CONFIG.pending;
                 const Icon = cfg.icon;

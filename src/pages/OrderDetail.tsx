@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageLoading } from '@/components/ui/page-loading';
@@ -21,6 +21,13 @@ import { cn } from '@/lib/utils';
 import { INDIAN_STATES, calculateTax } from '@/lib/indianStates';
 import { useFinanceAudit } from '@/hooks/useFinanceAudit';
 import { generateTaxInvoice, type LegacyInvoiceData, type InvoiceStore } from '@/lib/invoiceGenerator';
+import { formatCurrency } from '@/config/brand';
+import { can } from '@/config/navigation';
+import { useTaskActions } from '@/hooks/useTaskActions';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspace';
+import { buyerHistories, rtoRisk, type BuyerHistory } from '@/lib/rtoRisk';
+import { isAwaitingDispatch, needsCodConfirmation, type WorkTask } from '@/lib/workQueue';
+import { CHANNEL_FEE_RATES, SHIPPING_COST_PER_PARCEL, orderProfit } from '@/lib/profit';
 
 interface OrderDetail {
   id: string;
@@ -60,9 +67,10 @@ interface OrderDetail {
   cancelled_reason: string | null;
   store_id: string | null;
   customer_id: string | null;
+  cod_confirmed_at?: string | null;
   customer?: { name: string; phone: string | null; address: string | null; fume_points_balance: number } | null;
   store?: { name: string } | null;
-  items?: { id: string; quantity: number; unit_price: number; total_price: number; cigar: { name: string } | null; product: { name: string } | null }[];
+  items?: { id: string; product_id?: string | null; quantity: number; unit_price: number; total_price: number; cigar: { name: string } | null; product: { name: string } | null }[];
 }
 
 interface CreditNote {
@@ -83,6 +91,11 @@ export default function OrderDetailPage() {
   const [creditNotes, setCreditNotes] = useState<CreditNote[]>([]);
   const [storeTaxSettings, setStoreTaxSettings] = useState<StoreTaxSettings | null>(null);
   const [loading, setLoading] = useState(true);
+  // What the store already knows about this buyer, and what each product cost.
+  const [buyerHistory, setBuyerHistory] = useState<BuyerHistory | undefined>(undefined);
+  const [costPrices, setCostPrices] = useState<Record<string, number>>({});
+  const { run: runTask, busy: busyTask } = useTaskActions();
+  const refreshWorkspace = useWorkspaceRefresh();
 
   const [showFinalizeDialog, setShowFinalizeDialog] = useState(false);
   const [showVoidDialog, setShowVoidDialog] = useState(false);
@@ -104,7 +117,7 @@ export default function OrderDetailPage() {
     setLoading(true);
     const { data: orderData, error } = await supabase
       .from('orders')
-      .select(`*, customer:customers(name, phone, address, fume_points_balance), store:stores(name), items:order_items(id, quantity, unit_price, total_price, cigar:cigars(name), product:products(name))`)
+      .select(`*, customer:customers(name, phone, address, fume_points_balance), store:stores(name), items:order_items(id, product_id, quantity, unit_price, total_price, cigar:cigars(name), product:products(name))`)
       .eq('id', id)
       .single();
 
@@ -119,6 +132,24 @@ export default function OrderDetailPage() {
       if (taxData) { setStoreTaxSettings(taxData); setPlaceOfSupply(taxData.state_code); }
     }
     setLoading(false);
+
+    // Supporting reads for the risk and profit blocks. They never block the
+    // page: if either fails the blocks fall back to what the order itself says.
+    const detail = orderData as unknown as OrderDetail;
+    if (detail.customer_id) {
+      // The buyer's other orders at this store, the same history the Hub scores with.
+      let history = supabase.from('orders').select('id, customer_id, fulfillment_status').eq('customer_id', detail.customer_id);
+      if (detail.store_id) history = history.eq('store_id', detail.store_id);
+      const { data: past } = await history;
+      setBuyerHistory(buyerHistories((past || []) as { id: string; customer_id: string | null; fulfillment_status: string | null }[])(detail));
+    } else {
+      setBuyerHistory(undefined);
+    }
+    const productIds = [...new Set((detail.items || []).map(item => item.product_id).filter((value): value is string => !!value))];
+    if (productIds.length > 0) {
+      const { data: products } = await supabase.from('products').select('id, cost_price').in('id', productIds);
+      setCostPrices(Object.fromEntries(((products || []) as { id: string; cost_price?: number | null }[]).map(product => [product.id, Number(product.cost_price) || 0])));
+    }
   };
 
   // Fulfillment status transition
@@ -138,6 +169,7 @@ export default function OrderDetailPage() {
       await logAudit({ entityType: 'order', entityId: order.id, actionType: `fulfillment_${newStatus}`, storeId: order.store_id, beforeData: { fulfillment_status: order.fulfillment_status }, afterData: { fulfillment_status: newStatus } });
       toast.success(`Status updated to ${FULFILLMENT_CONFIG[newStatus]?.label || newStatus}`);
       fetchOrder();
+      void refreshWorkspace();
     } catch (e: any) { toast.error(e.message); }
     finally { setSubmitting(false); }
   };
@@ -271,8 +303,33 @@ export default function OrderDetailPage() {
     generateTaxInvoice(invoiceData).save(`Invoice-${order.invoice_number}.pdf`);
   };
 
+  const risk = useMemo(() => (order ? rtoRisk(order, buyerHistory) : null), [order, buyerHistory]);
+  const profit = useMemo(() => (order ? orderProfit(
+    { total: order.total, channel: order.channel, fulfillment_type: order.fulfillment_type, order_items: order.items },
+    productId => costPrices[productId],
+  ) : null), [order, costPrices]);
+
   if (loading) return <DashboardLayout><PageLoading variant="order-detail" label="Loading order details" /></DashboardLayout>;
   if (!order) return null;
+
+  // Return risk only matters while the parcel is still on the shelf, and
+  // counter sales cannot come back from a courier.
+  const canShipBack = !['pickup'].includes(order.fulfillment_type) && !['in_store', 'walk_in'].includes(order.channel);
+  const showRisk = !!risk && !order.is_voided && isAwaitingDispatch(order) && canShipBack;
+  const awaitingConfirmation = showRisk && needsCodConfirmation(order, buyerHistory);
+  const showProfit = !!profit && !order.is_voided && !['cancelled', 'declined'].includes(order.fulfillment_status) && can(role, '/demo/analytics');
+  const feeRate = CHANNEL_FEE_RATES[order.channel || ''] || 0;
+
+  const confirmCod = async () => {
+    const task: WorkTask = {
+      id: `cod-confirm:${order.id}`, kind: 'cod_confirm', group: 'dispatch', severity: risk?.level === 'high' ? 'critical' : 'warning', score: 0,
+      ref: order.order_number, title: order.customer?.name || 'Walk-in', reason: '', due: null, dueAt: null, amount: Number(order.total) || 0,
+      href: `/demo/orders/${order.id}`, action: { type: 'confirm_cod', label: 'Confirm on WhatsApp' },
+      orderId: order.id, phone: order.customer?.phone, customerName: order.customer?.name,
+    };
+    // Same message and the same write as the Hub's queue.
+    if (await runTask(task)) setOrder(current => (current ? { ...current, cod_confirmed_at: new Date().toISOString() } : current));
+  };
 
   const isLocked = order.is_finalized;
   const isVoided = order.is_voided;
@@ -525,6 +582,66 @@ export default function OrderDetailPage() {
                 )}
               </div>
             </div>
+
+            {showRisk && risk && (
+              <section aria-labelledby="order-return-risk" className="rounded-xl border border-border bg-card p-5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 id="order-return-risk" className="text-[15px] font-semibold text-foreground">Return risk</h3>
+                  <p className={cn('num text-[13px] font-medium', risk.level === 'high' ? 'text-destructive' : risk.level === 'medium' ? 'text-warning' : 'text-success')}>
+                    {risk.level === 'high' ? 'High' : risk.level === 'medium' ? 'Medium' : 'Low'}
+                    <span className="font-normal text-muted-foreground"> · {risk.score} of 100</span>
+                  </p>
+                </div>
+                {risk.reasons.length > 0 ? (
+                  <ul className="mt-3 space-y-1.5 text-[13px] text-muted-foreground">
+                    {risk.reasons.map(reason => (
+                      <li key={reason} className="flex gap-2"><span aria-hidden="true" className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-border-strong" />{reason}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-3 text-[13px] text-muted-foreground">Nothing about this order suggests it will come back.</p>
+                )}
+                {awaitingConfirmation ? (
+                  <div className="mt-4 border-t border-border pt-4">
+                    <p className="text-[13px] text-muted-foreground">Confirm this cash order with the buyer before it ships.</p>
+                    <Button variant="outline" size="sm" className="mt-3 h-8 w-full px-3 text-[13px] shadow-none" disabled={busyTask !== null} onClick={() => void confirmCod()}>
+                      {busyTask !== null ? 'Saving…' : 'Confirm on WhatsApp'}
+                    </Button>
+                    {!order.customer?.phone && <p className="mt-2 text-xs text-subtle">No phone number on file, so the order will be marked confirmed without a message.</p>}
+                  </div>
+                ) : order.payment_type === 'cod' && order.cod_confirmed_at ? (
+                  <p className="mt-4 border-t border-border pt-3 text-[13px] text-muted-foreground">
+                    Buyer confirmed on {new Date(order.cod_confirmed_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}.
+                  </p>
+                ) : null}
+              </section>
+            )}
+
+            {showProfit && profit && (
+              <section aria-labelledby="order-profit" className="rounded-xl border border-border bg-card p-5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 id="order-profit" className="text-[15px] font-semibold text-foreground">Profit on this order</h3>
+                  <span className="text-xs text-subtle">Estimate</span>
+                </div>
+                <dl className="mt-3 space-y-2 text-[13px]">
+                  <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Revenue</dt><dd className="num text-foreground">{formatCurrency(profit.revenue)}</dd></div>
+                  <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Product cost</dt><dd className="num text-muted-foreground">−{formatCurrency(profit.productCost)}</dd></div>
+                  <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Shipping</dt><dd className="num text-muted-foreground">−{formatCurrency(profit.shipping)}</dd></div>
+                  <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Channel fees{feeRate > 0 && <span className="text-subtle"> · {Math.round(feeRate * 100)}%</span>}</dt><dd className="num text-muted-foreground">−{formatCurrency(profit.channelFees)}</dd></div>
+                  <div className="flex items-baseline justify-between gap-3 border-t border-border pt-2.5">
+                    <dt className="font-medium text-foreground">Net profit</dt>
+                    <dd className={cn('num text-[15px] font-semibold', profit.net < 0 ? 'text-destructive' : 'text-foreground')}>
+                      {profit.net < 0 ? '−' : ''}{formatCurrency(Math.abs(profit.net))}
+                      <span className={cn('ml-1.5 text-xs font-medium', profit.net < 0 ? 'text-destructive' : 'text-success')}>{profit.margin.toFixed(1)}%</span>
+                    </dd>
+                  </div>
+                </dl>
+                <p className="mt-3 text-xs text-subtle">
+                  Uses each channel’s fee rate and a flat {formatCurrency(SHIPPING_COST_PER_PARCEL)} per shipped parcel.
+                  {profit.costEstimated && ' Some products have no cost price on file, so their cost is taken as 60% of the selling price.'}
+                </p>
+              </section>
+            )}
 
             {order.notes && (
               <div className="glass-card p-6">

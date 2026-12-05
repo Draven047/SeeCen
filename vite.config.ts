@@ -42,20 +42,8 @@ export default defineConfig(() => ({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
-        // Landing media and optional 3D must not compete with the first app load.
-        globIgnores: ["**/ProductScene-*.js", "landing/**", "landing-*.png"],
-        runtimeCaching: [
-          {
-            urlPattern: ({ url, sameOrigin }) =>
-              sameOrigin && /^\/landing\/v4\/.*\.png$/.test(url.pathname),
-            handler: "CacheFirst",
-            options: {
-              cacheName: "seecen-landing-v4",
-              expiration: { maxEntries: 12, maxAgeSeconds: 30 * 24 * 60 * 60 },
-              cacheableResponse: { statuses: [200] },
-            },
-          },
-        ],
+        // Share images are for crawlers, not for the installed app.
+        globIgnores: ["social/**"],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: "/index.html",
       },

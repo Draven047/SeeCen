@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useStore } from '@/contexts/StoreContext';
 import { PageLoading } from '@/components/ui/page-loading';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { isLowStock } from '@/lib/workQueue';
 
 interface Store { id: string; name: string; }
 interface ProductOption { id: string; name: string; base_price: number; category: string; brand: string | null; }
@@ -58,13 +60,26 @@ export default function InventoryManagement() {
   const [editQty, setEditQty] = useState(0);
   const [editMin, setEditMin] = useState(10);
   const [search, setSearch] = useState('');
-  const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'out'>('all');
+  // The stock filter lives in the URL (?filter=low | out) so the Hub can link
+  // straight to the products it counted.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filterParam = searchParams.get('filter');
+  const stockFilter: 'all' | 'low' | 'out' = filterParam === 'low' || filterParam === 'out' ? filterParam : 'all';
+  const setStockFilter = (value: 'all' | 'low' | 'out') => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      if (value === 'all') next.delete('filter'); else next.set('filter', value);
+      return next;
+    }, { replace: true });
+  };
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
   const [bulkLoading, setBulkLoading] = useState<string | null>(null);
   const [addProductId, setAddProductId] = useState('');
   const [stockRequests, setStockRequests] = useState<StockRequest[]>([]);
 
   useEffect(() => { fetchStores(); fetchProducts(); }, []);
+  // Follow the store chosen in the workspace, so this page shows the same store as the Hub.
+  useEffect(() => { if (currentStore?.id) setSelectedStore(currentStore.id); }, [currentStore?.id]);
   useEffect(() => { if (selectedStore) { fetchInventory(); fetchStockRequests(); } }, [selectedStore]);
 
   useEffect(() => {
@@ -216,8 +231,8 @@ export default function InventoryManagement() {
   const filtered = inventory.filter(item => {
     const matchSearch = getItemName(item).toLowerCase().includes(search.toLowerCase());
     if (!matchSearch) return false;
-    if (stockFilter === 'low') return item.quantity > 0 && item.quantity < (item.min_stock_level || 10);
-    if (stockFilter === 'out') return item.quantity === 0;
+    if (stockFilter === 'low') return isLowStock(item);
+    if (stockFilter === 'out') return item.quantity <= 0;
     return true;
   });
 
@@ -239,15 +254,16 @@ export default function InventoryManagement() {
     });
   };
 
-  const getStockBadge = (qty: number, min: number) => {
-    if (qty === 0) return { label: 'Out of Stock', class: 'bg-destructive/15 text-destructive' };
-    if (qty < min) return { label: `Low (${qty})`, class: 'bg-orange-500/15 text-orange-600' };
-    return { label: `${qty} in stock`, class: 'bg-emerald-500/15 text-emerald-600' };
+  // One low-stock rule for the whole app: at or below the minimum, or sold out.
+  const getStockBadge = (item: InventoryItem) => {
+    if (item.quantity <= 0) return { label: 'Out of Stock', class: 'bg-destructive/10 text-destructive' };
+    if (isLowStock(item)) return { label: `Low (${item.quantity})`, class: 'bg-warning/10 text-warning' };
+    return { label: `${item.quantity} in stock`, class: 'bg-success/10 text-success' };
   };
 
   const totalAvailable = inventory.filter(i => i.quantity > 0).length;
-  const totalOut = inventory.filter(i => i.quantity === 0).length;
-  const totalLow = inventory.filter(i => i.quantity > 0 && i.quantity < (i.min_stock_level || 10)).length;
+  const totalOut = inventory.filter(i => i.quantity <= 0).length;
+  const totalLow = inventory.filter(isLowStock).length;
 
   const stockFilterOptions = [
     { key: 'all' as const, label: t('All'), count: inventory.length },
@@ -394,7 +410,7 @@ export default function InventoryManagement() {
                       <div className="divide-y border-b bg-card">
                         {items.map(item => {
                           const isAvailable = item.quantity > 0;
-                          const badge = getStockBadge(item.quantity, item.min_stock_level || 10);
+                          const badge = getStockBadge(item);
                           const img = getItemImage(item);
 
                           return (
@@ -416,7 +432,7 @@ export default function InventoryManagement() {
                                 <span className={cn('rounded-sm px-2 py-1 text-xs font-medium', badge.class)}>{badge.label}</span>
                               </div>
                               <div className="flex items-center gap-1">
-                              {item.quantity < (item.min_stock_level || 10) && (
+                              {isLowStock(item) && (
                                 <Button
                                   variant="outline"
                                   size="icon"
@@ -464,7 +480,7 @@ export default function InventoryManagement() {
                 <TableBody>
                   {filtered.map(item => {
                     const isAvailable = item.quantity > 0;
-                    const badge = getStockBadge(item.quantity, item.min_stock_level || 10);
+                    const badge = getStockBadge(item);
                     const img = getItemImage(item);
 
                     return (
@@ -493,7 +509,7 @@ export default function InventoryManagement() {
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">
                             <Switch aria-label={`Availability of ${getItemName(item)}`} checked={isAvailable} onCheckedChange={() => quickToggle(item)} className="shrink-0" />
-                            {item.quantity < (item.min_stock_level || 10) && (
+                            {isLowStock(item) && (
                               <Button
                                 variant="outline"
                                 size="sm"
