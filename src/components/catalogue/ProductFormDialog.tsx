@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useState, useEffect, useId } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -26,6 +26,7 @@ interface ProductFormDialogProps {
 }
 
 export function ProductFormDialog({ open, onOpenChange, editingProduct, existingVariants, onSaved }: ProductFormDialogProps) {
+  const formId = useId();
   const [form, setForm] = useState({
     name: '', brand: '', category: 'General', base_price: '', mrp: '', hsn_code: '', description: ''
   });
@@ -130,75 +131,79 @@ export function ProductFormDialog({ open, onOpenChange, editingProduct, existing
       <DialogContent className="glass-card max-w-lg max-h-[70vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{editingProduct ? 'Edit Product' : 'Add New Product'}</DialogTitle>
+          <DialogDescription>Update product information, pricing, and size or color variants.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2 col-span-2">
-              <Label>Product Name *</Label>
-              <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required className="bg-input" />
+              <Label htmlFor={`${formId}-name`}>Product Name *</Label>
+              <Input id={`${formId}-name`} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required className="h-11 bg-input" />
             </div>
             <div className="space-y-2">
-              <Label>Brand</Label>
-              <Input value={form.brand} onChange={e => setForm({ ...form, brand: e.target.value })} className="bg-input" />
+              <Label htmlFor={`${formId}-brand`}>Brand</Label>
+              <Input id={`${formId}-brand`} value={form.brand} onChange={e => setForm({ ...form, brand: e.target.value })} className="h-11 bg-input" />
             </div>
             <div className="space-y-2">
-              <Label>Category</Label>
-              <Input value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} className="bg-input" placeholder="e.g. Tops, Dresses" />
+              <Label htmlFor={`${formId}-category`}>Category</Label>
+              <Input id={`${formId}-category`} value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} className="h-11 bg-input" placeholder="e.g. Tops, Dresses" />
             </div>
             <div className="space-y-2">
-              <Label>Base Price (₹) *</Label>
-              <Input type="number" step="0.01" value={form.base_price} onChange={e => setForm({ ...form, base_price: e.target.value })} required className="bg-input" />
+              <Label htmlFor={`${formId}-price`}>Base Price (₹) *</Label>
+              <Input id={`${formId}-price`} type="number" min="0" step="0.01" value={form.base_price} onChange={e => setForm({ ...form, base_price: e.target.value })} required className="h-11 bg-input" />
             </div>
             <div className="space-y-2">
-              <Label>MRP (₹)</Label>
-              <Input type="number" step="0.01" value={form.mrp} onChange={e => setForm({ ...form, mrp: e.target.value })} className="bg-input" />
+              <Label htmlFor={`${formId}-mrp`}>MRP (₹)</Label>
+              <Input id={`${formId}-mrp`} type="number" min="0" step="0.01" value={form.mrp} onChange={e => setForm({ ...form, mrp: e.target.value })} className="h-11 bg-input" />
             </div>
             <div className="space-y-2">
-              <Label>HSN Code</Label>
-              <Input value={form.hsn_code} onChange={e => setForm({ ...form, hsn_code: e.target.value })} className="bg-input" />
+              <Label htmlFor={`${formId}-hsn`}>HSN Code</Label>
+              <Input id={`${formId}-hsn`} value={form.hsn_code} onChange={e => setForm({ ...form, hsn_code: e.target.value })} className="h-11 bg-input" />
             </div>
           </div>
           <div className="space-y-2">
-            <Label>Description</Label>
-            <Textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className="bg-input" rows={2} />
+            <Label htmlFor={`${formId}-description`}>Description</Label>
+            <Textarea id={`${formId}-description`} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className="bg-input" rows={2} />
           </div>
 
           {/* Variants */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label className="text-base font-semibold">Size / Color Variants</Label>
-              <Button type="button" variant="outline" size="sm" onClick={addVariant}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold">Size / Color Variants</h3>
+              <Button type="button" variant="outline" size="sm" className="h-11" onClick={addVariant}>
                 <Plus className="w-4 h-4 mr-1" /> Add Variant
               </Button>
             </div>
             {variants.map((v, idx) => (
-              <div key={idx} className="grid grid-cols-[1fr_1fr_1fr_80px_32px] gap-2 items-end">
+              <div key={idx} className="grid grid-cols-2 gap-3 items-end border-t pt-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_80px_44px]">
                 <div className="space-y-1">
-                  {idx === 0 && <Label className="text-xs">Size</Label>}
-                  <Input value={v.size} onChange={e => updateVariant(idx, 'size', e.target.value)} placeholder="S, M, L..." className="bg-input" />
+                  <Label htmlFor={`${formId}-size-${idx}`} className="text-xs">Size</Label>
+                  <Input id={`${formId}-size-${idx}`} value={v.size} onChange={e => updateVariant(idx, 'size', e.target.value)} placeholder="S, M, L..." className="h-11 bg-input" />
                 </div>
                 <div className="space-y-1">
-                  {idx === 0 && <Label className="text-xs">Color</Label>}
-                  <Input value={v.color} onChange={e => updateVariant(idx, 'color', e.target.value)} placeholder="Black, Red..." className="bg-input" />
+                  <Label htmlFor={`${formId}-color-${idx}`} className="text-xs">Color</Label>
+                  <Input id={`${formId}-color-${idx}`} value={v.color} onChange={e => updateVariant(idx, 'color', e.target.value)} placeholder="Black, Red..." className="h-11 bg-input" />
                 </div>
                 <div className="space-y-1">
-                  {idx === 0 && <Label className="text-xs">SKU</Label>}
-                  <Input value={v.sku} onChange={e => updateVariant(idx, 'sku', e.target.value)} placeholder="SKU-001" className="bg-input" />
+                  <Label htmlFor={`${formId}-sku-${idx}`} className="text-xs">SKU</Label>
+                  <Input id={`${formId}-sku-${idx}`} value={v.sku} onChange={e => updateVariant(idx, 'sku', e.target.value)} placeholder="SKU-001" className="h-11 bg-input" />
                 </div>
                 <div className="space-y-1">
-                  {idx === 0 && <Label className="text-xs">Price ₹</Label>}
-                  <Input type="number" value={v.price_override} onChange={e => updateVariant(idx, 'price_override', e.target.value)} placeholder="Override" className="bg-input" />
+                  <Label htmlFor={`${formId}-variant-price-${idx}`} className="text-xs">Price ₹</Label>
+                  <Input id={`${formId}-variant-price-${idx}`} type="number" min="0" value={v.price_override} onChange={e => updateVariant(idx, 'price_override', e.target.value)} placeholder="Override" className="h-11 bg-input" />
                 </div>
-                <Button type="button" variant="ghost" size="icon" className="h-9 w-9 text-destructive" onClick={() => removeVariant(idx)} disabled={variants.length <= 1}>
+                <Button type="button" variant="ghost" size="icon" aria-label={`Remove variant ${idx + 1}`} title="Remove variant" className="h-11 w-11 justify-self-end text-destructive max-sm:col-span-2" onClick={() => removeVariant(idx)} disabled={variants.length <= 1}>
                   <Trash2 className="w-4 h-4" />
                 </Button>
               </div>
             ))}
           </div>
 
-          <Button type="submit" className="w-full btn-primary" disabled={saving}>
-            {saving ? 'Saving...' : editingProduct ? 'Update Product' : 'Add Product'}
-          </Button>
+          <div className="flex items-center gap-2 border-t pt-3">
+            <Button type="button" variant="outline" className="h-11" disabled={saving} onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="submit" className="h-11 flex-1" disabled={saving}>
+              {saving ? 'Saving...' : editingProduct ? 'Update Product' : 'Add Product'}
+            </Button>
+          </div>
         </form>
       </DialogContent>
     </Dialog>

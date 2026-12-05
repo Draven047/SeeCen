@@ -91,33 +91,30 @@ export default function Finance() {
 
   if (loading) return (
     <SellerOSLayout>
-      <PageLoading label="Loading finance" rows={4} />
+      <PageLoading label="Loading finance" variant="finance" />
     </SellerOSLayout>
   );
 
   return (
     <SellerOSLayout>
       <div className="mx-auto max-w-6xl space-y-5 animate-fade-in">
-        <div className="rounded-[28px] border border-black/[0.04] bg-white p-6 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.55)]">
+        <div className="page-heading">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-muted-foreground">{t('Finance control')}</p>
-            <h1 className="mt-1 text-4xl font-semibold tracking-[-0.05em] text-[#17191c]">{t('Payouts')}</h1>
+            <h1 className="text-2xl font-semibold">{t('Finance')}</h1>
             <p className="text-sm text-muted-foreground mt-2">{currentStore?.name || 'Select a store'}</p>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => navigate('/demo/settings')} className="min-h-[44px]">
+          <Button variant="outline" size="icon" aria-label="Finance settings" title="Finance settings" onClick={() => navigate('/demo/settings')} className="h-11 w-11">
             <Settings className="h-4 w-4" />
           </Button>
         </div>
         </div>
 
         {/* Current Cycle Card */}
-        <div className="bg-card rounded-2xl border border-border p-5 space-y-4">
+        <section aria-label="Current payout cycle" className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                <Calendar className="h-4 w-4 text-primary" />
-              </div>
+              <Calendar className="h-4 w-4 text-muted-foreground" />
               <div>
                 <p className="text-xs text-muted-foreground font-medium">Current cycle</p>
                 <p className="text-[11px] text-muted-foreground">
@@ -125,59 +122,59 @@ export default function Finance() {
                 </p>
               </div>
             </div>
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" className="rounded-sm text-xs">
               <Clock className="h-3 w-3 mr-1" />
-              Processing
+              {pendingSettlements.length ? 'Processing' : 'Up to date'}
             </Badge>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
-            <div className="text-center p-3 rounded-xl bg-muted/50">
-              <p className="text-[10px] text-muted-foreground font-medium">Gross</p>
-              <p className="text-sm font-bold text-foreground mt-0.5">{fmt(currentCycleGross)}</p>
+          <div className="grid grid-cols-3 divide-x border-y bg-card">
+            <div className="min-w-0 p-3 sm:p-5">
+              <p className="text-xs text-muted-foreground">Gross</p>
+              <p className="mt-2 break-words text-base font-semibold tabular-nums sm:text-2xl">{fmt(currentCycleGross)}</p>
             </div>
-            <div className="text-center p-3 rounded-xl bg-destructive/5">
-              <p className="text-[10px] text-muted-foreground font-medium">Deductions</p>
-              <p className="text-sm font-bold text-destructive mt-0.5">-{fmt(currentCycleDeductions)}</p>
+            <div className="min-w-0 p-3 sm:p-5">
+              <p className="text-xs text-muted-foreground">Deductions</p>
+              <p className="mt-2 break-words text-base font-semibold tabular-nums sm:text-2xl">-{fmt(currentCycleDeductions)}</p>
             </div>
-            <div className="text-center p-3 rounded-xl bg-success/5">
-              <p className="text-[10px] text-muted-foreground font-medium">Estimated</p>
-              <p className="text-sm font-bold text-success mt-0.5">{fmt(currentCycleNet)}</p>
+            <div className="min-w-0 p-3 sm:p-5">
+              <p className="text-xs text-muted-foreground">Net payout</p>
+              <p className="mt-2 break-words text-base font-semibold tabular-nums text-emerald-700 sm:text-2xl">{fmt(currentCycleNet)}</p>
             </div>
           </div>
-        </div>
+        </section>
 
         {/* KPI Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 gap-y-4 py-3 sm:grid-cols-4">
           {[
             { label: 'Total Invoiced', value: fmt(totalInvoiced), icon: FileText, color: 'text-primary' },
             { label: 'Credit Notes', value: fmt(totalCreditNotes), icon: CreditCard, color: 'text-destructive' },
             { label: 'Net Settled', value: fmt(totalSettled), icon: CheckCircle, color: 'text-success' },
             { label: 'COD Pending', value: fmt(codPending), icon: AlertTriangle, color: 'text-warning' },
           ].map(kpi => (
-            <div key={kpi.label} className="bg-card rounded-xl border border-border p-3.5">
+            <div key={kpi.label} className="min-w-0 border-l px-4 first:border-l-0">
               <div className="flex items-center gap-1.5 mb-1">
                 <kpi.icon className={cn('w-3.5 h-3.5', kpi.color)} />
-                <p className="text-[10px] text-muted-foreground font-medium">{kpi.label}</p>
+                <p className="text-xs text-muted-foreground">{kpi.label}</p>
               </div>
-              <p className={cn('text-base font-bold', kpi.color)}>{kpi.value}</p>
+              <p className="break-words text-base font-semibold tabular-nums">{kpi.value}</p>
             </div>
           ))}
         </div>
 
         {/* Tabs */}
         <Tabs defaultValue="payouts" className="space-y-4">
-          <TabsList className="w-full justify-start bg-muted/50 p-1 rounded-xl">
-            <TabsTrigger value="payouts" className="rounded-lg text-xs min-h-[40px]">
+          <TabsList className="w-full justify-start">
+            <TabsTrigger value="payouts" className="text-xs">
               <Banknote className="w-3.5 h-3.5 mr-1.5" /> {t('Payouts')}
             </TabsTrigger>
-            <TabsTrigger value="profit" className="rounded-lg text-xs min-h-[40px]">
+            <TabsTrigger value="profit" className="text-xs">
               <TrendingUp className="w-3.5 h-3.5 mr-1.5" /> {t('Profit')}
             </TabsTrigger>
-            <TabsTrigger value="cod" className="rounded-lg text-xs min-h-[40px]">
+            <TabsTrigger value="cod" className="text-xs">
               <IndianRupee className="w-3.5 h-3.5 mr-1.5" /> COD
             </TabsTrigger>
-            <TabsTrigger value="reports" className="rounded-lg text-xs min-h-[40px]">
+            <TabsTrigger value="reports" className="text-xs">
               <Download className="w-3.5 h-3.5 mr-1.5" /> {t('Reports')}
             </TabsTrigger>
           </TabsList>
@@ -191,14 +188,14 @@ export default function Finance() {
           <TabsContent value="payouts" className="space-y-3">
             {/* Upcoming cash calendar */}
             {(pendingSettlements.length > 0 || codPending > 0) && (
-              <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
+              <section className="border-b py-4">
                 <div className="flex items-center gap-2">
                   <Calendar className="h-4 w-4 text-primary" />
                   <h3 className="text-sm font-bold text-foreground">{t('Cash on the way')}</h3>
                 </div>
-                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="mt-3 divide-y">
                   {pendingSettlements.map(s => (
-                    <div key={s.id} className="flex items-center justify-between rounded-xl bg-card px-3 py-2.5 text-sm">
+                    <div key={s.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                       <div>
                         <p className="font-semibold capitalize text-foreground">{s.channel} payout</p>
                         <p className="text-xs text-muted-foreground">
@@ -209,7 +206,7 @@ export default function Finance() {
                     </div>
                   ))}
                   {codPending > 0 && (
-                    <div className="flex items-center justify-between rounded-xl bg-card px-3 py-2.5 text-sm">
+                    <div className="flex items-center justify-between gap-3 py-3 text-sm">
                       <div>
                         <p className="font-semibold text-foreground">COD remittance due</p>
                         <p className="text-xs text-muted-foreground">pending courier reconciliation</p>
@@ -218,7 +215,7 @@ export default function Finance() {
                     </div>
                   )}
                 </div>
-              </div>
+              </section>
             )}
             {completedSettlements.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">

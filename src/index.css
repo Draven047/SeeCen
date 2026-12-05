@@ -2,11 +2,25 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Loading shapes preserve the destination layout; only their luminance changes. */
+.page-skeleton .loading-block {
+  animation: loading-breathe 1.8s ease-in-out infinite;
+}
+
+@keyframes loading-breathe {
+  0%, 100% { opacity: .65; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-skeleton .loading-block { animation: none; }
+}
+
 @layer base {
   :root {
-    /* SellerOS Light — Purple command center + soft neutrals */
-    --background: 80 13% 96%;
-    --foreground: 220 20% 14%;
+    /* Neutral surfaces; color is reserved for actions and operational state. */
+    --background: 240 5% 98%;
+    --foreground: 240 6% 10%;
 
     --card: 0 0% 100%;
     --card-foreground: 220 20% 14%;
@@ -17,11 +31,11 @@
     --primary: 250 65% 54%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 80 12% 95%;
+    --secondary: 240 5% 96%;
     --secondary-foreground: 220 14% 28%;
 
-    --muted: 80 12% 93%;
-    --muted-foreground: 220 10% 46%;
+    --muted: 240 5% 95%;
+    --muted-foreground: 240 4% 42%;
 
     --accent: 249 58% 96%;
     --accent-foreground: 249 65% 44%;
@@ -29,10 +43,10 @@
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 152 60% 40%;
+    --success: 158 64% 30%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 38 92% 50%;
+    --warning: 30 90% 36%;
     --warning-foreground: 20 14% 8%;
 
     --info: 210 90% 56%;
@@ -49,7 +63,12 @@
     --chart-5: 210 90% 56%;
     --chart-6: 280 60% 55%;
 
-    --radius: 0.75rem;
+    --radius: 0.5rem;
+    --motion-fast: 120ms;
+    --motion-enter: 220ms;
+    --motion-exit: 150ms;
+    --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 
     /* Status semantic tokens */
     --status-new: 210 90% 56%;
@@ -148,17 +167,36 @@
     @apply bg-background text-foreground font-sans antialiased;
     font-feature-settings: "cv11", "ss01";
   }
+  :focus-visible { outline-offset: 3px; }
+  button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 }
 
 @layer components {
   /* Compat aliases — used across pages, maps to new tokens */
-  .glass-card { @apply bg-white border border-black/[0.04] rounded-[26px] shadow-[0_18px_50px_-42px_rgba(15,23,42,0.55)]; }
-  .stat-card { @apply bg-white rounded-[24px] border border-black/[0.04] p-5 transition-all shadow-[0_18px_45px_-38px_rgba(15,23,42,0.5)] hover:-translate-y-0.5 hover:shadow-[0_22px_55px_-40px_rgba(15,23,42,0.58)]; }
-  .stat-card-highlight { @apply bg-white rounded-[24px] border border-primary/20 p-5 shadow-[0_18px_45px_-38px_rgba(86,62,213,0.45)]; }
-  .filter-card { @apply bg-white border border-black/[0.04] rounded-[24px] p-5 shadow-[0_18px_45px_-40px_rgba(15,23,42,0.45)]; }
-  .quick-action-btn { @apply flex min-h-[44px] w-full items-center gap-3 rounded-full border border-black/[0.05] bg-white px-4 py-2.5 text-sm font-bold text-foreground/80 transition-all hover:bg-muted/60 hover:text-foreground hover:shadow-sm; }
+  .glass-card { @apply rounded-lg border border-border bg-card shadow-sm; }
+  .stat-card { @apply rounded-lg border border-border bg-card p-5; }
+  .stat-card-highlight { @apply rounded-lg border border-primary/20 bg-card p-5; }
+  .filter-card { @apply rounded-lg border border-border bg-card p-4; }
+  .quick-action-btn { @apply flex min-h-[44px] w-full items-center gap-3 rounded-md border border-border bg-card px-4 py-2.5 text-sm font-medium transition-colors hover:bg-muted; }
+  .page-heading { @apply border-b border-border pb-5; }
+  .page-heading > div { @apply flex-wrap; }
+  .workspace { letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .workspace h1, .workspace .text-display { @apply text-2xl font-semibold leading-tight; letter-spacing: 0; }
+  .workspace h2, .workspace h3 { letter-spacing: 0; }
+  .workspace .page-heading p.uppercase { @apply mb-2 text-xs font-medium normal-case; letter-spacing: 0; }
+  .workspace-content { @apply mx-auto w-full max-w-[1600px] min-w-0; }
+  /* PageTransition owns route entry; avoid stacking a second page fade. */
+  .workspace .animate-fade-in { animation: none; }
+  .workspace-header button { box-shadow: none; }
+  .workspace-header > div > button { @apply rounded-md; }
+  .workspace-main :where(.glass-card, .stat-card, .filter-card) { min-width: 0; }
+  .workspace-main :where(.glass-card) > :where(.glass-card) { box-shadow: none; }
+  .workspace-main :where(input, textarea, select) { scroll-margin-top: 90px; }
+  .workspace-main .stat-card :where(.text-2xl, .text-3xl) { @apply font-semibold; }
+  .workspace-main :where(.rounded-xl, .rounded-2xl, .rounded-3xl).border { border-radius: var(--radius); }
+  .workspace-main :where(.bg-card, .bg-white).border { border-color: hsl(var(--border)); }
 
-  .sidebar-item { @apply flex min-h-[44px] items-center gap-3 rounded-[18px] px-3 py-2 text-sm font-bold text-sidebar-foreground/70 transition-colors hover:bg-white hover:text-sidebar-foreground; }
+  .sidebar-item { @apply flex min-h-[44px] items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-muted; }
   .sidebar-item-active { @apply bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground; }
   .sidebar-section-label { @apply px-3 py-2 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider; }
 
@@ -187,13 +225,13 @@
   .btn-outline-primary { @apply border border-border hover:border-primary hover:text-primary transition-colors; }
 
   /* Pill tabs */
-  .pill-tab { @apply px-4 py-2.5 rounded-full text-sm font-medium transition-colors min-h-[44px] whitespace-nowrap; }
+  .pill-tab { @apply px-4 py-2.5 rounded-md text-sm font-medium transition-colors min-h-[44px] whitespace-nowrap; }
   .pill-tab-active { @apply bg-primary text-primary-foreground; }
-  .pill-tab-inactive { @apply bg-white text-muted-foreground hover:text-foreground; }
+  .pill-tab-inactive { @apply bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground; }
 
   /* Segmented control */
-  .segmented-control { @apply inline-flex gap-0.5 rounded-full bg-white p-1 shadow-[0_12px_30px_-26px_rgba(15,23,42,0.7)]; }
-  .segmented-item { @apply min-h-[40px] rounded-full px-4 py-2 text-sm font-bold transition-all; }
+  .segmented-control { @apply inline-flex gap-0.5 rounded-lg border border-border bg-muted p-1; }
+  .segmented-item { @apply min-h-[40px] rounded-md px-4 py-2 text-sm font-medium transition-colors; }
   .segmented-item-active { @apply bg-card text-foreground shadow-sm; }
   .segmented-item-inactive { @apply text-muted-foreground hover:text-foreground; }
 
@@ -206,27 +244,6 @@
 
   .days-badge { @apply px-2 py-0.5 rounded-full text-xs font-medium bg-primary text-primary-foreground; }
   .table-row-hover { @apply transition-colors hover:bg-muted/30; }
-
-  main .rounded-lg.border.bg-card,
-  main .rounded-xl.border.bg-card,
-  main .rounded-2xl.border.bg-card {
-    @apply rounded-[24px] border-black/[0.04] bg-white shadow-[0_18px_45px_-40px_rgba(15,23,42,0.5)];
-  }
-
-  main .rounded-lg.border.bg-background,
-  main .rounded-xl.border.bg-background {
-    @apply rounded-[24px] border-black/[0.04] bg-white;
-  }
-
-  main .rounded-lg.border:not(input):not(textarea),
-  main .rounded-xl.border:not(input):not(textarea) {
-    @apply border-black/[0.06];
-  }
-
-  main h1,
-  main .text-display {
-    @apply tracking-[-0.04em] text-[#17191c];
-  }
 
   /* Empty state */
   .empty-state { @apply flex flex-col items-center justify-center py-16 text-center; }
@@ -249,6 +266,15 @@
   @keyframes shimmer {
     0% { background-position: 200% 0; }
     100% { background-position: -200% 0; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

@@ -33,14 +33,14 @@ export default function SettingsPage() {
   return (
     <DashboardLayout>
       <div className="mx-auto max-w-6xl space-y-5 animate-fade-in">
-        <div className="rounded-[28px] border border-black/[0.04] bg-white p-6 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.55)]">
+        <div className="page-heading">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
                 <SettingsIcon className="h-5 w-5" />
               </div>
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-muted-foreground">Workspace controls</p>
-              <h1 className="mt-1 text-4xl font-semibold tracking-[-0.05em] text-[#17191c]">Settings</h1>
+              <p className="text-xs font-bold uppercase tracking-normal text-muted-foreground">Workspace controls</p>
+              <h1 className="mt-1 text-4xl font-semibold tracking-normal text-[#17191c]">Settings</h1>
               <p className="mt-2 text-sm font-medium text-muted-foreground">
                 Configure {currentStore?.name || 'your store'}, finance, notifications, loyalty, and AI readiness.
               </p>
@@ -61,7 +61,7 @@ export default function SettingsPage() {
               key={item.title}
               type="button"
               onClick={item.action}
-              className="rounded-[24px] border border-black/[0.04] bg-white p-5 text-left shadow-[0_18px_45px_-40px_rgba(15,23,42,0.5)] transition-transform hover:scale-[1.01]"
+              className="rounded-lg border border-black/[0.04] bg-white p-5 text-left shadow-[0_18px_45px_-40px_rgba(15,23,42,0.5)] transition-transform hover:scale-[1.01]"
             >
               <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                 <item.icon className="h-5 w-5" />
@@ -109,7 +109,7 @@ export default function SettingsPage() {
                 <p className="text-xs text-muted-foreground">Configured by server environment only.</p>
               </div>
             </div>
-            <div className="rounded-[22px] border border-primary/15 bg-primary/5 p-4">
+            <div className="rounded-lg border border-primary/15 bg-primary/5 p-4">
               <div className="flex items-center gap-3">
                 <WandSparkles className="h-5 w-5 text-primary" />
                 <div>
@@ -133,11 +133,11 @@ export default function SettingsPage() {
             { label: 'Demo tools', value: mockOrderEnabled ? 'Order popup on' : 'Order popup off', icon: FlaskConical },
           ].map((item) => (
             <div key={item.label} className="stat-card">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-normal text-muted-foreground">
                 <item.icon className="h-4 w-4 text-primary" />
                 {item.label}
               </div>
-              <p className="mt-4 text-2xl font-semibold tracking-[-0.04em] text-[#17191c]">{item.value}</p>
+              <p className="mt-4 text-2xl font-semibold tracking-normal text-[#17191c]">{item.value}</p>
             </div>
           ))}
         </div>
@@ -160,7 +160,7 @@ function SettingSwitch({
   onCheckedChange: (checked: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-[22px] border border-black/[0.04] bg-[#fbfcf8] p-4">
+    <div className="flex items-center justify-between gap-4 rounded-lg border border-black/[0.04] bg-[#fbfcf8] p-4">
       <div className="space-y-0.5">
         <Label htmlFor={id} className="text-sm font-bold">{title}</Label>
         <p className="text-xs leading-5 text-muted-foreground">{desc}</p>

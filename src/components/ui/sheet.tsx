@@ -33,12 +33,12 @@ const sheetVariants = cva(
   {
     variants: {
       side: {
-        top: "left-4 right-4 top-4 max-h-[calc(100vh-2rem)] rounded-[28px] data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 sm:left-6 sm:right-auto sm:top-20 sm:w-[min(24rem,calc(100vw-3rem))]",
+        top: "left-4 right-4 top-4 max-h-[calc(100vh-2rem)] rounded-lg data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 sm:left-6 sm:right-auto sm:top-20 sm:w-[min(24rem,calc(100vw-3rem))]",
         bottom:
-          "bottom-4 left-4 right-4 max-h-[min(34rem,calc(100vh-2rem))] rounded-[28px] data-[state=closed]:slide-out-to-bottom-2 data-[state=open]:slide-in-from-bottom-2 sm:left-1/2 sm:right-auto sm:w-[min(28rem,calc(100vw-3rem))] sm:-translate-x-1/2",
-        left: "left-4 top-20 max-h-[calc(100vh-6rem)] w-[min(22rem,calc(100vw-2rem))] rounded-[28px] data-[state=closed]:slide-out-to-left-2 data-[state=open]:slide-in-from-left-2",
+          "bottom-4 left-4 right-4 max-h-[min(34rem,calc(100vh-2rem))] rounded-lg data-[state=closed]:slide-out-to-bottom-2 data-[state=open]:slide-in-from-bottom-2 sm:left-1/2 sm:right-auto sm:w-[min(28rem,calc(100vw-3rem))] sm:-translate-x-1/2",
+        left: "left-4 top-20 max-h-[calc(100vh-6rem)] w-[min(22rem,calc(100vw-2rem))] rounded-lg data-[state=closed]:slide-out-to-left-2 data-[state=open]:slide-in-from-left-2",
         right:
-          "right-4 top-20 max-h-[calc(100vh-6rem)] w-[min(22rem,calc(100vw-2rem))] rounded-[28px] data-[state=closed]:slide-out-to-right-2 data-[state=open]:slide-in-from-right-2",
+          "right-4 top-20 max-h-[calc(100vh-6rem)] w-[min(22rem,calc(100vw-2rem))] rounded-lg data-[state=closed]:slide-out-to-right-2 data-[state=open]:slide-in-from-right-2",
       },
     },
     defaultVariants: {

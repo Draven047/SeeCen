@@ -125,7 +125,7 @@ export default function ProductDetail() {
 
   if (loading) return (
     <DashboardLayout>
-      <PageLoading label="Loading product detail" rows={3} />
+      <PageLoading label="Loading product detail" variant="product" />
     </DashboardLayout>
   );
 

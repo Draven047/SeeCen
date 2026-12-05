@@ -184,15 +184,15 @@ export default function Approvals() {
     <DashboardLayout>
       <div className="mx-auto max-w-6xl space-y-5 animate-fade-in">
         {/* Header */}
-        <div className="rounded-[28px] border border-black/[0.04] bg-white p-6 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.55)]">
+        <div className="page-heading">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center">
               <UserCheck className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-muted-foreground">Access control</p>
-              <h1 className="mt-1 text-4xl font-semibold tracking-[-0.05em] text-[#17191c]">Account Approvals</h1>
+              <p className="text-xs font-bold uppercase tracking-normal text-muted-foreground">Access control</p>
+              <h1 className="mt-1 text-4xl font-semibold tracking-normal text-[#17191c]">Account Approvals</h1>
               <p className="text-muted-foreground text-sm">
                 {pendingCount > 0
                   ? `${pendingCount} pending approval${pendingCount > 1 ? 's' : ''}`
@@ -215,7 +215,7 @@ export default function Approvals() {
 
         {/* List */}
         {loading ? (
-          <PageLoading label="Loading approvals" rows={3} />
+          <PageLoading label="Loading approvals" variant="approvals" header={false} rows={4} />
         ) : filteredUsers.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
             <Users className="w-12 h-12 mb-3 opacity-40" />

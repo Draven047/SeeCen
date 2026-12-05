@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { PageLoading } from '@/components/ui/page-loading';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -270,7 +271,7 @@ export default function OrderDetailPage() {
     generateTaxInvoice(invoiceData).save(`Invoice-${order.invoice_number}.pdf`);
   };
 
-  if (loading) return <DashboardLayout><div className="flex items-center justify-center py-12"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div></DashboardLayout>;
+  if (loading) return <DashboardLayout><PageLoading variant="order-detail" label="Loading order details" /></DashboardLayout>;
   if (!order) return null;
 
   const isLocked = order.is_finalized;

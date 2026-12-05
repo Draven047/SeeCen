@@ -28,32 +28,37 @@ interface NavGroup {
 }
 
 const primaryNav: NavItem[] = [
-  { icon: ShoppingCart, label: 'Orders', path: '/demo/orders' },
-  { icon: Boxes, label: 'Inventory', path: '/demo/inventory' },
   { icon: LayoutGrid, label: 'Hub', path: '/demo/dashboard' },
-  { icon: MessageSquareWarning, label: 'Feedback', path: '/demo/feedback' },
-  { icon: IndianRupee, label: 'Finance', path: '/demo/finance' },
+  { icon: ShoppingCart, label: 'Orders', path: '/demo/orders' },
+  { icon: Package, label: 'Catalogue', path: '/demo/catalogue' },
+  { icon: Boxes, label: 'Inventory', path: '/demo/inventory' },
+  { icon: Users, label: 'Customers', path: '/demo/customers' },
 ];
 
 const secondaryGroups: NavGroup[] = [
   {
-    label: 'More',
+    label: 'Operations',
     items: [
-      { icon: TrendingUp, label: 'Growth', path: '/demo/growth' },
-      { icon: Package, label: 'Catalogue', path: '/demo/catalogue' },
       { icon: Truck, label: 'Fulfillment', path: '/demo/fulfillment' },
       { icon: PackageCheck, label: 'Shipping', path: '/demo/shipping' },
       { icon: AlertTriangle, label: 'NDR', path: '/demo/ndr' },
       { icon: RotateCcw, label: 'Returns', path: '/demo/returns' },
-      { icon: Users, label: 'Customers', path: '/demo/customers' },
-      { icon: UserCog, label: 'Employees', path: '/demo/employees' },
+    ],
+  },
+  {
+    label: 'Business',
+    items: [
+      { icon: IndianRupee, label: 'Finance', path: '/demo/finance' },
       { icon: BarChart3, label: 'Analytics', path: '/demo/analytics' },
+      { icon: TrendingUp, label: 'Growth', path: '/demo/growth' },
+      { icon: MessageSquareWarning, label: 'Feedback', path: '/demo/feedback' },
       { icon: Bot, label: 'AI Coach', path: '/demo/ai-coach' },
     ],
   },
   {
     label: 'Admin',
     items: [
+      { icon: UserCog, label: 'Employees', path: '/demo/employees' },
       { icon: Store, label: 'Stores', path: '/demo/admin' },
       { icon: UserCheck, label: 'Approvals', path: '/demo/admin/approvals' },
       { icon: Link2, label: 'Channels', path: '/demo/channels' },
@@ -100,7 +105,7 @@ export function SellerOSSidebar() {
 
   const isActive = (path: string) => {
     if (path === '/demo/orders') return location.pathname === '/demo/orders' || location.pathname.startsWith('/demo/orders/');
-    if (path === '/demo/dashboard') return location.pathname === '/demo/dashboard';
+    if (path === '/demo/dashboard' || path === '/demo/admin') return location.pathname === path;
     return location.pathname === path || location.pathname.startsWith(path + '/');
   };
 
@@ -112,17 +117,18 @@ export function SellerOSSidebar() {
       <NavLink
         key={item.path}
         to={item.path}
+        end={item.path === '/demo/dashboard' || item.path === '/demo/admin'}
         aria-label={item.label}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'relative flex min-h-[48px] items-center rounded-[18px] text-sm font-bold transition-colors',
+          'relative flex min-h-9 items-center rounded-md text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           active
-            ? 'bg-[#563ed5] text-white shadow-[0_10px_26px_-18px_rgba(86,62,213,0.8)] hover:bg-[#563ed5] hover:text-white'
-            : 'text-[#767d87] hover:bg-[#eef0f4] hover:text-[#17191c]',
-          collapsed ? 'justify-center px-0' : 'justify-start gap-3 px-4',
+            ? 'bg-[#eeeafa] text-[#4c35c5] hover:bg-[#eeeafa] hover:text-[#4c35c5]'
+            : 'text-[#606169] hover:bg-[#eeeef1] hover:text-[#18181b]',
+          collapsed ? 'justify-center px-0' : 'justify-start gap-2.5 px-3',
         )}
       >
-        <item.icon className="h-[20px] w-[20px] shrink-0" strokeWidth={active ? 2.3 : 1.9} />
+        <item.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={active ? 2 : 1.7} />
         {!collapsed && <span className="truncate">{t(item.label)}</span>}
         {showBadge && (
           <span className={cn(
@@ -145,12 +151,12 @@ export function SellerOSSidebar() {
 
   return (
     <aside className={cn(
-      'fixed left-0 top-0 z-50 flex h-screen flex-col border-r border-black/[0.04] bg-white/95 backdrop-blur-xl transition-[width] duration-200',
+      'fixed left-0 top-0 z-40 flex h-dvh flex-col border-r border-border bg-[#fafafa]',
       collapsed ? 'w-[76px]' : 'w-60',
     )}>
       {/* Logo */}
       <div className={cn(
-        'flex h-[76px] items-center border-b border-black/[0.04] px-3',
+        'flex h-16 shrink-0 items-center px-4',
         collapsed ? 'justify-center' : 'justify-between gap-3'
       )}>
         {collapsed ? (
@@ -170,17 +176,17 @@ export function SellerOSSidebar() {
         ) : (
           <>
             <div className="flex min-w-0 items-center gap-3">
-              <BrandMark className="h-11 w-11" />
+              <BrandMark className="h-8 w-8" />
               <div className="min-w-0">
-                <p className="truncate text-[15px] font-black leading-5 tracking-[-0.03em] text-[#17191c]">{brand.name}</p>
-                <p className="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-[#9aa0a8]">{brand.tagline}</p>
+                <p className="truncate text-base font-semibold leading-5 text-foreground">{brand.name}</p>
+                <p className="truncate text-[11px] text-muted-foreground">Seller workspace</p>
               </div>
             </div>
             <button
               type="button"
               onClick={toggle}
               aria-label="Collapse navigation"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f1f2f5] text-[#7d848e] transition-colors hover:bg-[#e7e9ee] hover:text-[#17191c]"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
@@ -190,16 +196,17 @@ export function SellerOSSidebar() {
 
       {/* Store Switcher */}
       <div className={cn(
-        'border-b border-black/[0.04]',
-        collapsed ? 'px-2 py-3' : 'px-3 py-3'
+        'shrink-0',
+        collapsed ? 'px-3 pb-3' : 'px-4 pb-4'
       )}>
         <StoreSwitcher collapsed={collapsed} />
       </div>
 
       {/* Primary Nav */}
-      <nav className="flex-1 space-y-3 overflow-y-auto px-3 py-4 scrollbar-thin">
+      <nav aria-label="Workspace navigation" className="flex-1 space-y-5 overflow-y-auto px-3 pb-5 scrollbar-thin">
         <div>
-          <div className="space-y-2">
+          {!collapsed && <p className="px-3 pb-2 text-[11px] font-medium text-muted-foreground">Workspace</p>}
+          <div className="space-y-0.5">
             {primaryNav.filter(i => canAccess(role, i.path)).map(renderItem)}
           </div>
         </div>
@@ -210,8 +217,8 @@ export function SellerOSSidebar() {
           if (visible.length === 0) return null;
           return (
             <div key={group.label}>
-              <div className="mx-auto my-3 h-px w-8 bg-black/[0.06]" />
-              <div className="space-y-2">
+              {collapsed ? <div className="mx-auto mb-3 h-px w-6 bg-border" /> : <p className="px-3 pb-2 text-[11px] font-medium text-muted-foreground">{t(group.label)}</p>}
+              <div className="space-y-0.5">
                 {visible.map(renderItem)}
               </div>
             </div>
@@ -219,7 +226,7 @@ export function SellerOSSidebar() {
         })}
       </nav>
 
-      <div className="border-t border-black/[0.04] p-3" />
+      {!collapsed && <div className="flex shrink-0 items-center gap-2 border-t border-border px-6 py-4 text-xs text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />{t(role || 'Workspace')} workspace</div>}
     </aside>
   );
 }

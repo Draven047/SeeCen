@@ -11,7 +11,7 @@ import { BrandMark } from '@/components/BrandMark';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { Menu, ShoppingBag } from 'lucide-react';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { SellerOSMoreMenu } from './SellerOSMoreMenu';
 import { StoreStatusDrawer } from './StoreStatusDrawer';
 
@@ -33,6 +33,8 @@ const pageTitles: Record<string, string> = {
   '/ndr': 'NDR',
   '/fulfillment': 'Fulfillment',
   '/returns': 'Returns',
+  '/ai-coach': 'AI Coach',
+  '/admin/approvals': 'Approvals',
 };
 
 export function SellerOSHeader() {
@@ -55,10 +57,10 @@ export function SellerOSHeader() {
   }, []);
 
   const pagePath = location.pathname.replace(/^\/demo/, '') || '/dashboard';
-  const pageTitle = pageTitles[pagePath] || '';
+  const pageTitle = pageTitles[pagePath] || pageTitles[`/${pagePath.split('/')[1]}`] || '';
 
   return (
-    <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between bg-[#f6f7f3]/90 px-3 backdrop-blur-xl md:px-6">
+    <header className="workspace-header sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-border bg-white/95 px-3 backdrop-blur-md md:px-7">
       {/* Left: Store info */}
       <div className="flex flex-1 items-center gap-2 min-w-0 pr-2">
         {isMobile ? (
@@ -66,7 +68,7 @@ export function SellerOSHeader() {
             type="button"
             onClick={() => setStoreStatusOpen(true)}
             aria-label="Open store status"
-            className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-full border border-black/[0.04] bg-white pl-1.5 pr-3 shadow-[0_14px_36px_-30px_rgba(15,23,42,0.65)]"
+            className="flex min-h-11 min-w-0 items-center gap-2 rounded-md bg-white pr-2"
           >
             <BrandMark className="h-8 w-8 min-w-8" />
             <div className="flex items-center gap-1.5 min-w-0">
@@ -85,26 +87,26 @@ export function SellerOSHeader() {
               type="button"
               onClick={() => setStoreStatusOpen(true)}
               aria-label="Open store status"
-              className="flex min-h-[48px] items-center gap-2 rounded-full border border-black/[0.04] bg-white px-4 shadow-[0_14px_36px_-30px_rgba(15,23,42,0.65)] transition-transform hover:scale-[1.01]"
+              className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm transition-colors hover:bg-muted"
             >
               <span className={cn(
                 'w-2 h-2 rounded-full shrink-0',
                 isOnline ? 'bg-[#563ed5]' : 'bg-[#9aa0a8]'
               )} />
-              <span className="text-sm font-bold text-[#17191c]">
+              <span className="text-sm font-medium text-foreground">
                 {currentStore?.name || brand.name}
               </span>
               <span className={cn(
-                'rounded-full px-2 py-1 text-[10px] font-bold',
+                'rounded px-1.5 py-0.5 text-[10px] font-medium',
                 isOnline
-                  ? 'bg-[#563ed5] text-white'
+                  ? 'bg-emerald-50 text-emerald-700'
                   : 'bg-[#f0f2f0] text-[#777e87]'
               )}>
                 {isOnline ? t('Online') : t('Offline')}
               </span>
             </button>
             {pageTitle && (
-              <span className="text-sm font-bold text-[#a1a7b0]">
+              <span className="text-sm text-muted-foreground">
                 / {t(pageTitle)}
               </span>
             )}
@@ -115,7 +117,7 @@ export function SellerOSHeader() {
       {/* Right: actions */}
       <div className="flex shrink-0 items-center gap-1.5">
         {/* Pending orders badge */}
-        {pendingOrders > 0 && (
+        {pendingOrders > 0 && !isMobile && (
           <div className="relative flex h-11 w-11 animate-pulse items-center justify-center rounded-full bg-white text-[#17191c] shadow-[0_14px_36px_-30px_rgba(15,23,42,0.65)]">
             <ShoppingBag className="h-5 w-5" />
             <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#563ed5] text-[10px] font-bold text-white">
@@ -132,11 +134,14 @@ export function SellerOSHeader() {
         {isMobile && (
           <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
             <SheetTrigger asChild>
-              <button type="button" aria-label="Open more navigation" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#17191c] shadow-[0_14px_36px_-30px_rgba(15,23,42,0.65)]">
+              <button type="button" aria-label="Open more navigation" className="relative flex h-11 w-11 items-center justify-center rounded-md text-foreground hover:bg-muted">
                 <Menu className="h-5 w-5" />
+                {pendingOrders > 0 && <span className="absolute right-0 top-0 rounded-full bg-primary px-1 text-[10px] text-white">{pendingOrders}<span className="sr-only"> pending orders</span></span>}
               </button>
             </SheetTrigger>
-            <SheetContent side="right" className="max-h-[520px] w-[280px] p-0">
+            <SheetContent side="right" className="max-h-[min(520px,calc(100dvh-6rem))] w-[280px] p-0">
+              <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
+              <SheetDescription className="sr-only">Switch stores or open a workspace page.</SheetDescription>
               <SellerOSMoreMenu onClose={() => setMoreOpen(false)} />
             </SheetContent>
           </Sheet>

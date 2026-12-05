@@ -212,19 +212,19 @@ export default function Analytics() {
     return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   };
 
-  if (loading) return <DashboardLayout><PageLoading label="Loading analytics" rows={4} /></DashboardLayout>;
+  if (loading) return <DashboardLayout><PageLoading label="Loading analytics" variant="analytics" /></DashboardLayout>;
 
   return (
     <DashboardLayout>
       <div className="mx-auto max-w-7xl space-y-5 animate-fade-in">
-        <div className="rounded-[28px] border border-black/[0.04] bg-white p-6 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.55)]">
+        <div className="page-heading">
         <div className="flex items-end justify-between flex-wrap gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-muted-foreground">Performance board</p>
-            <h1 className="mt-1 text-4xl font-semibold tracking-[-0.05em] text-[#17191c]">Analytics</h1>
+            <p className="text-xs font-bold uppercase tracking-normal text-muted-foreground">Performance board</p>
+            <h1 className="mt-1 text-4xl font-semibold tracking-normal text-[#17191c]">Analytics</h1>
             <p className="text-muted-foreground text-sm mt-2">Sales, operations, inventory & team performance</p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-2">
             <Select value={storeFilter} onValueChange={setStoreFilter}>
               <SelectTrigger className="w-[160px]"><SelectValue placeholder="Store" /></SelectTrigger>
               <SelectContent>
@@ -246,7 +246,7 @@ export default function Analytics() {
         </div>
 
         <Tabs defaultValue="sales">
-          <TabsList className="flex-wrap rounded-full bg-white p-1 shadow-[0_16px_35px_-30px_rgba(15,23,42,0.75)]">
+          <TabsList>
             <TabsTrigger value="sales"><DollarSign className="w-3 h-3 mr-1" /> Sales</TabsTrigger>
             <TabsTrigger value="ops"><Truck className="w-3 h-3 mr-1" /> Operations</TabsTrigger>
             <TabsTrigger value="inventory"><Package className="w-3 h-3 mr-1" /> Inventory</TabsTrigger>

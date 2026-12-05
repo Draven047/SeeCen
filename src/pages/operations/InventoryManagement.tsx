@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SearchInput } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -15,6 +15,8 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useStore } from '@/contexts/StoreContext';
+import { PageLoading } from '@/components/ui/page-loading';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface Store { id: string; name: string; }
 interface ProductOption { id: string; name: string; base_price: number; category: string; brand: string | null; }
@@ -80,7 +82,7 @@ export default function InventoryManagement() {
     if (data && data.length > 0) {
       setSelectedStore(selected => data.some(store => store.id === selected) ? selected : data[0].id);
     }
-    setLoading(false);
+    if (!data?.length) setLoading(false);
   };
 
   const fetchProducts = async () => {
@@ -255,72 +257,63 @@ export default function InventoryManagement() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="page-heading flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-heading">{t('Inventory')}</h2>
+          <h1 className="text-2xl font-semibold">{t('Inventory')}</h1>
           <p className="text-muted-foreground text-sm mt-0.5">{t('Manage stock levels · Live sync')}</p>
         </div>
-      </div>
-
-      {/* Store selector */}
-      <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-        {stores.map(store => (
-          <Button key={store.id} variant={selectedStore === store.id ? 'default' : 'outline'} size="sm" className="h-10 shrink-0 rounded-full px-4" onClick={() => setSelectedStore(store.id)}>
-            {store.name}
-          </Button>
-        ))}
+        <Select value={selectedStore || undefined} onValueChange={setSelectedStore}>
+          <SelectTrigger aria-label="Inventory store" className="h-11 w-full bg-card sm:w-52"><SelectValue placeholder="Select store" /></SelectTrigger>
+          <SelectContent>{stores.map(store => <SelectItem key={store.id} value={store.id}>{store.name}</SelectItem>)}</SelectContent>
+        </Select>
       </div>
 
       {selectedStore && (
-        <>
+        <Tabs value={stockFilter} onValueChange={value => setStockFilter(value as typeof stockFilter)} className="space-y-4">
           {/* Summary cards */}
-          <div className="flex gap-2">
-            <div className="flex-1 glass-card rounded-xl p-3 text-center">
-              <p className="text-2xl font-bold text-emerald-500">{totalAvailable}</p>
-              <p className="text-[11px] text-muted-foreground">{t('Available')}</p>
+          <div className="grid grid-cols-3 divide-x border-y bg-card">
+            <div className="p-4">
+              <p className="text-xs text-muted-foreground">{t('Available')}</p>
+              <p className="mt-2 text-2xl font-semibold tabular-nums">{loading ? '—' : totalAvailable}</p>
             </div>
-            <div className="flex-1 glass-card rounded-xl p-3 text-center">
-              <p className="text-2xl font-bold text-orange-500">{totalLow}</p>
-              <p className="text-[11px] text-muted-foreground">{t('Low Stock')}</p>
+            <div className="p-4">
+              <p className="text-xs text-muted-foreground">{t('Low stock')}</p>
+              <p className="mt-2 text-2xl font-semibold tabular-nums text-amber-700">{loading ? '—' : totalLow}</p>
             </div>
-            <div className="flex-1 glass-card rounded-xl p-3 text-center">
-              <p className="text-2xl font-bold text-destructive">{totalOut}</p>
-              <p className="text-[11px] text-muted-foreground">{t('Out of Stock')}</p>
+            <div className="p-4">
+              <p className="text-xs text-muted-foreground">{t('Out of stock')}</p>
+              <p className="mt-2 text-2xl font-semibold tabular-nums text-destructive">{loading ? '—' : totalOut}</p>
             </div>
           </div>
 
           {/* Search + Filters */}
           <div className="space-y-3">
             <SearchInput
+              aria-label="Search inventory"
               placeholder="Search products..."
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="h-10"
+              className="h-11 bg-card"
             />
 
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            <TabsList aria-label="Stock availability" className="w-full justify-start">
               {stockFilterOptions.map(opt => (
-                <button
+                <TabsTrigger
                   key={opt.key}
-                  onClick={() => setStockFilter(opt.key)}
-                  className={cn(
-                    'px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors border',
-                    stockFilter === opt.key
-                      ? 'bg-primary text-primary-foreground border-primary'
-                      : 'bg-background text-muted-foreground border-border hover:bg-muted'
-                  )}
+                  value={opt.key}
+                  className="gap-2"
                 >
-                  {opt.label} ({opt.count})
-                </button>
+                  {opt.label} <span className="text-xs tabular-nums text-muted-foreground">{opt.count}</span>
+                </TabsTrigger>
               ))}
-            </div>
+            </TabsList>
           </div>
 
           {/* Add product to inventory */}
           {availableProducts.length > 0 && (
             <div className="flex gap-2">
               <Select value={addProductId} onValueChange={setAddProductId}>
-                <SelectTrigger className="flex-1 h-10">
+                <SelectTrigger aria-label="Product to add to inventory" className="min-w-0 flex-1 h-11">
                   <SelectValue placeholder="Add product to inventory..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -329,7 +322,7 @@ export default function InventoryManagement() {
                   ))}
                 </SelectContent>
               </Select>
-              <Button size="sm" className="h-10 shrink-0" disabled={!addProductId} onClick={() => addProductToInventory(addProductId)}>
+              <Button size="sm" className="h-11 shrink-0" disabled={!addProductId} onClick={() => addProductToInventory(addProductId)}>
                 <Plus className="w-4 h-4 mr-1" /> Add
               </Button>
             </div>
@@ -337,32 +330,33 @@ export default function InventoryManagement() {
 
           {/* Pending stock requests */}
           {stockRequests.length > 0 && (
-            <div className="glass-card rounded-xl p-4">
+            <section className="border-y py-4">
               <div className="flex items-center gap-2 mb-3">
                 <PackagePlus className="w-4 h-4 text-primary" />
                 <h3 className="text-sm font-semibold">Incoming stock requests ({stockRequests.length})</h3>
               </div>
               <div className="space-y-2">
                 {stockRequests.map(request => (
-                  <div key={request.id} className="flex items-center gap-3 rounded-lg bg-muted/50 px-3 py-2">
+                  <div key={request.id} className="flex flex-wrap items-center gap-3 border-b py-2 last:border-b-0">
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate">{request.product?.name || 'Product'}</p>
                       <p className="text-xs text-muted-foreground">{request.quantity_requested} units requested</p>
                     </div>
-                    <Button size="sm" className="h-8 gap-1 px-3 text-xs" onClick={() => receiveStockRequest(request)}>
+                    <Button size="sm" className="h-11 gap-1 px-3 text-xs" onClick={() => receiveStockRequest(request)}>
                       <Check className="w-3.5 h-3.5" /> {t('Mark received')}
                     </Button>
-                    <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-muted-foreground" onClick={() => cancelStockRequest(request)} aria-label="Cancel request">
+                    <Button size="sm" variant="ghost" className="h-11 w-11 p-0 text-muted-foreground" onClick={() => cancelStockRequest(request)} aria-label="Cancel request">
                       <X className="w-3.5 h-3.5" />
                     </Button>
                   </div>
                 ))}
               </div>
-            </div>
+            </section>
           )}
 
+          <TabsContent value={stockFilter}>
           {loading ? (
-            <div className="text-center py-12 text-muted-foreground">Loading inventory...</div>
+            <PageLoading variant="inventory-rows" header={false} label="Loading inventory" />
           ) : filtered.length === 0 ? (
             <div className="text-center py-12">
               <Package className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
@@ -381,7 +375,7 @@ export default function InventoryManagement() {
 
                 return (
                   <Collapsible key={cat} open={isOpen} onOpenChange={() => toggleCategory(cat)}>
-                    <div className="flex items-center glass-card rounded-xl">
+                    <div className="flex flex-wrap items-center border-b bg-muted/40">
                       <CollapsibleTrigger asChild>
                         <button className="flex-1 flex items-center justify-between px-4 py-3 hover:bg-muted/50 transition-colors min-h-[48px]">
                           <div className="flex items-center gap-2">
@@ -397,15 +391,14 @@ export default function InventoryManagement() {
                       </Button>
                     </div>
                     <CollapsibleContent>
-                      <div className="space-y-1 mt-1">
+                      <div className="divide-y border-b bg-card">
                         {items.map(item => {
                           const isAvailable = item.quantity > 0;
                           const badge = getStockBadge(item.quantity, item.min_stock_level || 10);
                           const img = getItemImage(item);
 
                           return (
-                            <div key={item.id} className="flex items-center gap-3 glass-card rounded-xl px-4 py-3 min-h-[56px]">
-                              <Switch checked={isAvailable} onCheckedChange={() => quickToggle(item)} className="shrink-0" />
+                            <div key={item.id} className="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-3 p-4">
                               {img ? (
                                 <img src={img} alt="" className="w-10 h-10 rounded-lg object-cover shrink-0" />
                               ) : (
@@ -414,25 +407,33 @@ export default function InventoryManagement() {
                                 </div>
                               )}
                               <div className="flex-1 min-w-0">
-                                <p className={cn('text-sm font-medium truncate', !isAvailable && 'text-muted-foreground line-through')}>{getItemName(item)}</p>
+                                <p className={cn('text-sm font-medium', !isAvailable && 'text-muted-foreground')}>{getItemName(item)}</p>
                                 <p className="text-xs text-muted-foreground">₹{getItemPrice(item).toLocaleString('en-IN')}</p>
                               </div>
-                              <span className={cn('text-xs font-semibold px-2 py-1 rounded-full shrink-0', badge.class)}>{badge.label}</span>
+                              <div className="col-span-2 flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <Switch aria-label={`Availability of ${getItemName(item)}`} checked={isAvailable} onCheckedChange={() => quickToggle(item)} />
+                                <span className={cn('rounded-sm px-2 py-1 text-xs font-medium', badge.class)}>{badge.label}</span>
+                              </div>
+                              <div className="flex items-center gap-1">
                               {item.quantity < (item.min_stock_level || 10) && (
                                 <Button
                                   variant="outline"
                                   size="icon"
-                                  className="h-10 w-10 shrink-0 text-primary"
+                                  className="h-11 w-11 shrink-0 text-primary"
                                   disabled={hasPendingRequest(item)}
                                   onClick={() => requestStock(item)}
-                                  aria-label="Request stock"
+                                  aria-label={`Request stock for ${getItemName(item)}`}
+                                  title="Request stock"
                                 >
                                   <PackagePlus className="w-4 h-4" />
                                 </Button>
                               )}
-                              <Button variant="ghost" size="icon" className="h-10 w-10 shrink-0" onClick={() => openEditDialog(item)}>
+                              <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Edit stock for ${getItemName(item)}`} title="Edit stock" onClick={() => openEditDialog(item)}>
                                 <Edit2 className="w-4 h-4" />
                               </Button>
+                              </div>
+                              </div>
                             </div>
                           );
                         })}
@@ -491,7 +492,7 @@ export default function InventoryManagement() {
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">
-                            <Switch checked={isAvailable} onCheckedChange={() => quickToggle(item)} className="shrink-0" />
+                            <Switch aria-label={`Availability of ${getItemName(item)}`} checked={isAvailable} onCheckedChange={() => quickToggle(item)} className="shrink-0" />
                             {item.quantity < (item.min_stock_level || 10) && (
                               <Button
                                 variant="outline"
@@ -504,7 +505,7 @@ export default function InventoryManagement() {
                                 {hasPendingRequest(item) ? t('Requested') : t('Request')}
                               </Button>
                             )}
-                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEditDialog(item)}>
+                            <Button variant="ghost" size="icon" className="h-11 w-11" aria-label={`Edit stock for ${getItemName(item)}`} title="Edit stock" onClick={() => openEditDialog(item)}>
                               <Edit2 className="w-3.5 h-3.5" />
                             </Button>
                           </div>
@@ -516,7 +517,8 @@ export default function InventoryManagement() {
               </Table>
             </div>
           )}
-        </>
+          </TabsContent>
+        </Tabs>
       )}
 
       {/* Edit Dialog */}
@@ -524,17 +526,18 @@ export default function InventoryManagement() {
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>Update Stock</DialogTitle>
+            <DialogDescription>Set the available quantity and low-stock threshold for this store.</DialogDescription>
           </DialogHeader>
           <div className="space-y-5 py-4">
             <p className="font-medium">{editItem ? getItemName(editItem) : ''}</p>
             <div>
-              <label className="text-sm font-medium text-muted-foreground">Quantity</label>
+              <label htmlFor="stock-quantity" className="text-sm font-medium text-muted-foreground">Quantity</label>
               <div className="flex items-center gap-3 mt-2">
-                <Button variant="outline" size="icon" className="h-12 w-12 rounded-xl shrink-0" onClick={() => setEditQty(Math.max(0, editQty - 1))}>
+                <Button variant="outline" size="icon" aria-label="Decrease quantity" className="h-12 w-12 shrink-0" onClick={() => setEditQty(Math.max(0, editQty - 1))}>
                   <Minus className="w-5 h-5" />
                 </Button>
-                <Input type="number" min="0" value={editQty} onChange={e => setEditQty(parseInt(e.target.value) || 0)} className="text-center text-lg font-bold h-12 rounded-xl" />
-                <Button variant="outline" size="icon" className="h-12 w-12 rounded-xl shrink-0" onClick={() => setEditQty(editQty + 1)}>
+                <Input id="stock-quantity" type="number" min="0" value={editQty} onChange={e => setEditQty(Math.max(0, parseInt(e.target.value) || 0))} className="text-center text-lg font-semibold h-12" />
+                <Button variant="outline" size="icon" aria-label="Increase quantity" className="h-12 w-12 shrink-0" onClick={() => setEditQty(editQty + 1)}>
                   <Plus className="w-5 h-5" />
                 </Button>
               </div>
@@ -547,8 +550,8 @@ export default function InventoryManagement() {
               ))}
             </div>
             <div>
-              <label className="text-sm font-medium text-muted-foreground">Low Stock Alert Level</label>
-              <Input type="number" min="0" value={editMin} onChange={e => setEditMin(parseInt(e.target.value) || 0)} className="mt-2 h-12 rounded-xl" />
+              <label htmlFor="stock-threshold" className="text-sm font-medium text-muted-foreground">Low Stock Alert Level</label>
+              <Input id="stock-threshold" type="number" min="0" value={editMin} onChange={e => setEditMin(Math.max(0, parseInt(e.target.value) || 0))} className="mt-2 h-12" />
             </div>
           </div>
           <DialogFooter className="gap-2">

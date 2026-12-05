@@ -1,15 +1,17 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, type ComponentType } from 'react';
 import i18n from '@/i18n';
 import { AlertTriangle, X, ChevronRight, RefreshCw, IndianRupee } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useStore } from '@/contexts/StoreContext';
+import { Link } from 'react-router-dom';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 interface Warning {
   id: string;
   type: 'critical' | 'warning' | 'info';
   message: string;
-  icon?: any;
+  icon?: ComponentType<{ className?: string }>;
   cta?: string;
   ctaPath?: string;
 }
@@ -135,8 +137,8 @@ export function WarningBannerSystem() {
   if (visible.length === 0) return null;
 
   return (
-    <div className="space-y-0">
-      {visible.map((warning) => {
+    <div className="overflow-hidden">
+      {visible.slice(0, 1).map((warning) => {
         const Icon = warning.icon || AlertTriangle;
         const sw = swipeState[warning.id];
         const translateX = sw?.currentX || 0;
@@ -154,24 +156,27 @@ export function WarningBannerSystem() {
               transition: sw && !isAnimatingOut ? 'none' : 'transform 0.2s ease-out, opacity 0.2s ease-out',
             }}
             className={cn(
-              'flex items-center gap-3 px-4 py-2.5 text-sm min-h-[44px]',
+              'flex min-h-11 items-center gap-2 border-b px-4 text-xs md:px-7',
               warning.type === 'critical' && 'bg-destructive/10 text-destructive border-b border-destructive/20',
               warning.type === 'warning' && 'bg-warning/10 text-warning-foreground border-b border-warning/20',
               warning.type === 'info' && 'bg-info/10 text-info border-b border-info/20',
             )}
           >
             <Icon className="h-4 w-4 shrink-0" />
-            <span className="flex-1 font-medium text-xs sm:text-sm">{warning.message}</span>
+            <span className="min-w-0 flex-1 text-xs">{warning.message}</span>
             {warning.cta && (
-              <a
-                href={warning.ctaPath || '#'}
+              <Link
+                to={warning.ctaPath || '#'}
                 className="flex items-center gap-1 text-xs font-semibold hover:underline whitespace-nowrap min-h-[44px] px-2"
               >
                 {warning.cta}
                 <ChevronRight className="h-3 w-3" />
-              </a>
+              </Link>
             )}
+            {visible.length > 1 && <Popover><PopoverTrigger asChild><button type="button" className="min-h-11 shrink-0 px-2 text-xs font-medium underline underline-offset-4" aria-label={`View all ${visible.length} alerts`}>+{visible.length - 1}</button></PopoverTrigger><PopoverContent align="end" className="w-80 space-y-2"><p className="px-1 py-2 text-sm font-semibold">Store alerts</p>{visible.map(item => <div key={item.id} className="flex items-start gap-2 border-t pt-3 text-xs"><div className="flex-1"><p>{item.message}</p>{item.ctaPath && <Link to={item.ctaPath} className="inline-flex min-h-11 items-center text-primary">{item.cta}<ChevronRight className="ml-1 h-3 w-3" /></Link>}</div><button type="button" aria-label={`Dismiss ${item.message}`} onClick={() => setDismissed(prev => [...prev, item.id])} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md hover:bg-muted"><X className="h-4 w-4" /></button></div>)}</PopoverContent></Popover>}
             <button
+              type="button"
+              aria-label={`Dismiss ${warning.message}`}
               onClick={() => setDismissed(prev => [...prev, warning.id])}
               className="p-2 rounded hover:bg-foreground/10 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
             >

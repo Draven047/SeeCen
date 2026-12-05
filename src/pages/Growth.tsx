@@ -223,7 +223,7 @@ export default function Growth() {
   if (loading) {
     return (
       <SellerOSLayout>
-        <PageLoading label="Loading growth" rows={4} />
+        <PageLoading label="Loading growth" variant="growth" />
       </SellerOSLayout>
     );
   }
@@ -232,11 +232,11 @@ export default function Growth() {
     <SellerOSLayout>
       <div className="mx-auto max-w-6xl space-y-5 animate-fade-in">
         {/* Header */}
-        <div className="rounded-[28px] border border-black/[0.04] bg-white p-6 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.55)]">
+        <div className="page-heading">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-muted-foreground">Revenue campaigns</p>
-            <h1 className="mt-1 text-4xl font-semibold tracking-[-0.05em] text-[#17191c]">Growth</h1>
+            <p className="text-xs font-bold uppercase tracking-normal text-muted-foreground">Revenue campaigns</p>
+            <h1 className="mt-1 text-4xl font-semibold tracking-normal text-[#17191c]">Growth</h1>
             <p className="text-sm text-muted-foreground mt-0.5">Run offers, boost sales & grow your store</p>
           </div>
           <Button size="sm" onClick={() => openCreate()} className="min-h-[44px] gap-1.5">

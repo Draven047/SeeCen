@@ -160,7 +160,7 @@ export default function Ndr() {
   if (loading) {
     return (
       <SellerOSLayout>
-        <PageLoading label="Loading delivery exceptions" rows={3} />
+        <PageLoading label="Loading delivery exceptions" variant="shipping" header={false} rows={4} />
       </SellerOSLayout>
     );
   }
@@ -169,11 +169,11 @@ export default function Ndr() {
     <SellerOSLayout>
       <div className="mx-auto max-w-6xl space-y-5 animate-fade-in">
         {/* Header */}
-        <div className="rounded-[28px] border border-black/[0.04] bg-white p-6 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.55)]">
+        <div className="page-heading">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-muted-foreground">{t('Delivery exceptions')}</p>
-              <h1 className="mt-1 text-4xl font-semibold tracking-[-0.05em] text-[#17191c]">{t('NDR Workbench')}</h1>
+              <p className="text-xs font-bold uppercase tracking-normal text-muted-foreground">{t('Delivery exceptions')}</p>
+              <h1 className="mt-1 text-4xl font-semibold tracking-normal text-[#17191c]">{t('NDR Workbench')}</h1>
               <p className="mt-2 text-sm text-muted-foreground">
                 Failed deliveries for {currentStore?.name || 'your store'} — act before they turn into returns.
               </p>

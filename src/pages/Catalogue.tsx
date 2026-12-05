@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { Search, Plus, Package, Filter } from 'lucide-react';
+import { Search, Plus, Package } from 'lucide-react';
 import { toast } from 'sonner';
 import { ProductCard, type Product, type ProductVariant } from '@/components/catalogue/ProductCard';
 import { ProductFormDialog } from '@/components/catalogue/ProductFormDialog';
@@ -81,17 +81,14 @@ export default function Catalogue() {
     <DashboardLayout>
       <div className="space-y-6 animate-fade-in">
         {/* Header */}
-        <div className="flex items-center justify-between flex-wrap gap-4">
+        <div className="page-heading flex items-center justify-between flex-wrap gap-4">
           <div>
             <h1 className="text-display">Product Catalogue</h1>
             <p className="text-muted-foreground text-sm mt-1">
-              Browse and manage your fashion product inventory
+              {filtered.length} product{filtered.length !== 1 ? 's' : ''}
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <div className="px-4 py-2 bg-card border border-border rounded-lg text-sm font-medium">
-              {filtered.length} product{filtered.length !== 1 ? 's' : ''}
-            </div>
             {canManage && (
               <Button className="btn-primary" onClick={openAddDialog}>
                 <Plus className="w-4 h-4 mr-2" /> Add Product
@@ -101,23 +98,19 @@ export default function Catalogue() {
         </div>
 
         {/* Filters */}
-        <div className="filter-card">
-          <div className="flex items-center gap-2 mb-4">
-            <Filter className="w-4 h-4 text-muted-foreground" />
-            <span className="font-medium text-sm">Filters</span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label className="text-xs text-muted-foreground">Search</Label>
+        <div>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="col-span-2 space-y-2 md:col-span-1">
+              <Label htmlFor="catalogue-search" className="sr-only">Search products</Label>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input placeholder="Search products..." value={search} onChange={e => setSearch(e.target.value)} className="pl-10 bg-input" />
+                <Input id="catalogue-search" placeholder="Search products..." value={search} onChange={e => setSearch(e.target.value)} className="h-11 pl-10 bg-card" />
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-xs text-muted-foreground">Category</Label>
+              <Label htmlFor="catalogue-category" className="sr-only">Category</Label>
               <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                <SelectTrigger className="bg-input"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="catalogue-category" className="h-11 bg-card"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All categories</SelectItem>
                   {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
@@ -125,9 +118,9 @@ export default function Catalogue() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label className="text-xs text-muted-foreground">Brand</Label>
+              <Label htmlFor="catalogue-brand" className="sr-only">Brand</Label>
               <Select value={brandFilter} onValueChange={setBrandFilter}>
-                <SelectTrigger className="bg-input"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="catalogue-brand" className="h-11 bg-card"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All brands</SelectItem>
                   {brands.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}
@@ -139,7 +132,7 @@ export default function Catalogue() {
 
         {/* Products Grid */}
         {loading ? (
-          <PageLoading label="Loading catalogue" rows={4} />
+          <PageLoading label="Loading catalogue" variant="catalogue" header={false} />
         ) : filtered.length === 0 ? (
           <div className="glass-card p-12 text-center">
             <Package className="w-16 h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
@@ -147,13 +140,12 @@ export default function Catalogue() {
             <p className="text-muted-foreground text-sm mt-1">Try adjusting your search or add a new product.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filtered.map(product => (
               <ProductCard
                 key={product.id}
                 product={product}
                 variantCount={variantsMap[product.id]?.length || 0}
-                totalStock={0} // Will be computed from store_inventory in later steps
                 canManage={canManage}
                 onView={() => navigate(`/demo/catalogue/${product.id}`)}
                 onEdit={() => openEditDialog(product)}

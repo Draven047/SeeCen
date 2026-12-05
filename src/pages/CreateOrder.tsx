@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { PageLoading } from '@/components/ui/page-loading';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Input } from '@/components/ui/input';
@@ -402,7 +403,7 @@ export default function CreateOrder() {
   };
 
   const wrappers = [...new Set(cigars.map(c => c.wrapper))];
-  const shapes = [...new Set(cigars.map(c => c.shape))];
+  const shapes = [...new Set(cigars.map(c => c.shape).filter(Boolean))];
   const brands = [...new Set(cigars.map(c => c.name.split(' ')[0]))].sort();
 
   const filtered = cigars.filter(c => {
@@ -720,23 +721,24 @@ export default function CreateOrder() {
         </div>
 
         {/* Step Indicator */}
-        <div className="flex items-center justify-center gap-4">
+        <div className="mx-auto grid w-full max-w-lg grid-cols-4 gap-1" aria-label="Order progress">
           {[
             { num: 1, label: 'Select Items' },
             { num: 2, label: 'Customer' },
             { num: 3, label: 'Review' },
             { num: 4, label: 'Payment' }
           ].map((s, i) => (
-            <div key={s.num} className="flex items-center gap-4">
+            <div key={s.num} className="relative min-w-0">
               <button 
                 onClick={() => {
                   // Don't allow going back from payment step
                   if (step === 4) return;
                   if (s.num < step) setStep(s.num);
                 }}
-                disabled={step === 4}
+                disabled={step === 4 || s.num > step}
+                aria-current={step === s.num ? 'step' : undefined}
                 className={cn(
-                  "flex flex-col items-center gap-1 transition-all",
+                  "relative z-10 flex min-h-16 w-full flex-col items-center gap-1 transition-colors",
                   step >= s.num ? "opacity-100" : "opacity-50",
                   step === 4 && "cursor-not-allowed"
                 )}
@@ -749,11 +751,11 @@ export default function CreateOrder() {
                 )}>
                   {step > s.num ? <CheckCircle className="w-5 h-5" /> : s.num}
                 </div>
-                <span className="text-xs font-medium">{s.label}</span>
+                <span className="text-center text-xs font-medium">{s.label}</span>
               </button>
               {i < 3 && (
                 <div className={cn(
-                  "w-12 h-0.5 transition-all mb-6",
+                  "absolute left-1/2 top-5 h-px w-full -translate-y-1/2",
                   step > s.num ? "bg-primary" : "bg-border"
                 )} />
               )}
@@ -811,9 +813,7 @@ export default function CreateOrder() {
                 </div>
                 
                 {loading ? (
-                  <div className="py-12 text-center">
-                    <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-                  </div>
+                  <PageLoading variant="product-picker" header={false} label="Loading available products" rows={6} />
                 ) : filtered.length === 0 ? (
                   <div className="py-12 text-center">
                     <ShoppingCart className="w-12 h-12 text-muted-foreground mx-auto mb-4 opacity-30" />

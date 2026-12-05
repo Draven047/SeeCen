@@ -268,9 +268,9 @@ export default function AICoachPage() {
     <DashboardLayout>
       <div className="mx-auto max-w-6xl space-y-5 animate-fade-in">
         {/* Header */}
-        <div className="rounded-[28px] border border-black/[0.04] bg-white p-6 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.55)]">
+        <div className="page-heading">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <div className="mb-3 flex items-center gap-3">
               <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
                 <Brain className="w-5 h-5" />
@@ -279,13 +279,13 @@ export default function AICoachPage() {
                 {aiServiceError ? 'Server key needed' : 'Server configured'}
               </Badge>
             </div>
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-muted-foreground">Daily selling intelligence</p>
-            <h1 className="mt-1 text-4xl font-semibold tracking-[-0.05em] text-[#17191c]">AI Sales Coach</h1>
+            <p className="text-xs font-bold uppercase tracking-normal text-muted-foreground">Daily selling intelligence</p>
+            <h1 className="mt-1 text-4xl font-semibold tracking-normal text-[#17191c]">AI Sales Coach</h1>
             <p className="mt-2 text-sm font-medium text-muted-foreground">
               Your intelligent daily partner for sales success
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Popover>
               <PopoverTrigger asChild>
                 <Button variant="outline" className="gap-2">
@@ -311,7 +311,7 @@ export default function AICoachPage() {
           </div>
         </div>
         {aiServiceError && (
-          <div className="mt-5 rounded-[22px] border border-destructive/20 bg-destructive/5 p-4 text-sm font-medium text-destructive">
+          <div className="mt-5 rounded-lg border border-destructive/20 bg-destructive/5 p-4 text-sm font-medium text-destructive">
             {aiServiceError}
           </div>
         )}

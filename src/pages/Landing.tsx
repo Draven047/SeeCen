@@ -3,12 +3,10 @@ import {
   lazy,
   Suspense,
   useEffect,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { Link } from "react-router-dom";
-import { BrandMark } from "@/components/BrandMark";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowDown,
@@ -19,16 +17,28 @@ import {
   Download,
   Github,
   Menu,
-  Monitor,
-  Package,
+  PackageCheck,
   Pause,
   Play,
+  ShoppingBag,
+  Boxes,
+  ChartNoAxesCombined,
+  ShieldCheck,
 } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import {
   Sheet,
   SheetClose,
   SheetContent,
+  SheetDescription,
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
@@ -37,16 +47,10 @@ import {
   assets,
   githubUrl,
   workflow,
-  insights,
   productGroups,
   type ScreenName,
 } from "@/components/landing/content";
 import "@/components/landing/landing.css";
-import {
-  chapterPosition,
-  chapterStops,
-  pinnedProgress,
-} from "@/components/landing/motion";
 
 const ProductScene = lazy(() => import("@/components/landing/ProductScene"));
 class SceneBoundary extends Component<
@@ -66,6 +70,33 @@ const nav = [
   ["Workflows", "#workflows"],
   ["Developers", "#developers"],
 ] as const;
+const groupIcons = [ShoppingBag, Boxes, ChartNoAxesCombined, ShieldCheck];
+const questions = [
+  [
+    "What can I do with SeeCen?",
+    "Manage orders, products, inventory, fulfillment, shipping, returns, customers, and finances. The Hub brings open work together; analytics helps you understand your sales.",
+  ],
+  [
+    "Do I need an account to try it?",
+    "No. The demo opens a sample store in your browser. Its orders, customers, and integrations are synthetic, so you can explore without connecting a real business.",
+  ],
+  [
+    "Where is my data stored?",
+    "The demo and My Store modes save data in this browser. Use the backup controls before clearing browser data or changing devices. A configured Supabase deployment provides shared data and real accounts.",
+  ],
+  [
+    "Can my team work together?",
+    "Yes, with your own hosted deployment and a configured Supabase backend. The source includes roles and approval workflows. The browser-local demo does not synchronize between devices or team members.",
+  ],
+  [
+    "Are integrations and AI live in the demo?",
+    "Demo integrations and AI guidance are simulated. Real integrations require credentials and setup. Live AI is configured on the server using AI_PROVIDER_API_KEY; no secret key is needed to explore the demo.",
+  ],
+  [
+    "Can I customize or self-host it?",
+    "Yes. SeeCen is MIT-licensed. Download or fork the source, adapt it to your business, and follow the installation and self-hosting guides. You manage your hosting and any third-party service costs.",
+  ],
+];
 
 function ProductImage({
   screen,
@@ -76,7 +107,12 @@ function ProductImage({
 }) {
   return (
     <picture>
-      <source media="(max-width: 767px)" srcSet={assets[screen].mobile} />
+      <source
+        media="(max-width: 767px)"
+        srcSet={assets[screen].mobile}
+        width="390"
+        height="844"
+      />
       <img
         src={assets[screen].desktop}
         alt={assets[screen].alt}
@@ -90,611 +126,515 @@ function ProductImage({
   );
 }
 
-function SceneSlot({
-  screen,
-  name,
-  eager = false,
+function Reveal({
+  children,
+  className = "",
+  enabled = true,
 }: {
-  screen: ScreenName;
-  name: string;
-  eager?: boolean;
+  children: ReactNode;
+  className?: string;
+  enabled?: boolean;
 }) {
+  const reduced = useReducedMotion();
+  if (reduced || !enabled) return <div className={className}>{children}</div>;
   return (
-    <div
-      className={`lp-scene-slot lp-scene-${name}`}
-      data-screen={screen}
-      data-scene={name}
+    <motion.div
+      className={className}
+      initial={{ opacity: 0, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
     >
-      <div className="lp-scene-poster">
-        <ProductImage screen={screen} eager={eager} />
-      </div>
-    </div>
+      {children}
+    </motion.div>
   );
 }
-
-function Journey({
-  kind,
-  enabled,
-}: {
-  kind: "workflow" | "insights";
-  enabled: boolean;
-}) {
-  const ref = useRef<HTMLElement>(null);
-  const items = kind === "workflow" ? workflow : insights;
-  const [active, setActive] = useState(0);
-  useEffect(() => {
-    const section = ref.current;
-    const stage = section?.querySelector<HTMLElement>(".lp-journey-sticky");
-    if (!section || !stage) return;
-    let frame = 0;
-    function update() {
-      frame = 0;
-      if (!enabled || getComputedStyle(stage!).position !== "sticky") {
-        // A resize must not strand the mobile scene halfway between two screens.
-        section!.dataset.position = String(
-          Math.round(Number(section!.dataset.position ?? 0)),
-        );
-        return;
-      }
-      const rect = section!.getBoundingClientRect();
-      const progress = pinnedProgress(
-        rect.top,
-        rect.height,
-        stage!.offsetHeight,
-        76,
-      );
-      const position = chapterPosition(progress);
-      section!.dataset.position = String(position);
-      section!.style.setProperty("--journey-progress", String(progress));
-      setActive(Math.round(position));
-    }
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    const resize = new ResizeObserver(schedule);
-    resize.observe(section);
-    resize.observe(stage);
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    update();
-    return () => {
-      cancelAnimationFrame(frame);
-      resize.disconnect();
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-    };
-  }, [enabled]);
-  function selectChapter(index: number) {
-    const section = ref.current;
-    const stage = section?.querySelector<HTMLElement>(".lp-journey-sticky");
-    if (
-      section &&
-      stage &&
-      enabled &&
-      getComputedStyle(stage).position === "sticky"
-    ) {
-      const rect = section.getBoundingClientRect();
-      window.scrollTo({
-        top:
-          window.scrollY +
-          rect.top -
-          76 +
-          (rect.height - stage.offsetHeight) * chapterStops[index],
-        behavior: "smooth",
-      });
-    } else {
-      setActive(index);
-      if (section) section.dataset.position = String(index);
-    }
-  }
-  const item = items[active];
-  return (
-    <section
-      ref={ref}
-      id={kind === "workflow" ? "workflows" : "insights"}
-      className={`lp-journey ${kind === "insights" ? "lp-journey-light" : ""} ${enabled ? "" : "lp-still"}`}
-    >
-      <div className="lp-journey-sticky lp-container">
-        <div className="lp-section-heading">
-          <p className="lp-eyebrow">
-            <span />
-            {kind === "workflow"
-              ? "01 / FROM ORDER TO OUT THE DOOR"
-              : "02 / THE BIG PICTURE. THE NEXT MOVE."}
-          </p>
-          <h2>
-            {kind === "workflow" ? (
-              <>
-                Good days start
-                <br />
-                with a clear next step.
-              </>
-            ) : (
-              <>
-                Less guesswork.
-                <br />
-                More perspective.
-              </>
-            )}
-          </h2>
-        </div>
-        <div className="lp-journey-layout">
-          <div className="lp-journey-copy">
-            <div
-              className="lp-chapter-tabs"
-              role="group"
-              aria-label={`${kind} chapters`}
-            >
-              {items.map((entry, index) => (
-                <button
-                  type="button"
-                  key={entry.screen}
-                  aria-pressed={active === index}
-                  onClick={() => selectChapter(index)}
-                >
-                  <span>0{index + 1}</span>
-                  {entry.label}
-                </button>
-              ))}
-            </div>
-            <div className="lp-chapter-text">
-              {items.map((entry, index) => (
-                <motion.div
-                  key={entry.screen}
-                  aria-hidden={active !== index}
-                  style={{
-                    visibility: active === index ? "visible" : "hidden",
-                  }}
-                  initial={false}
-                  animate={{
-                    opacity: active === index ? 1 : 0,
-                    y: active === index || !enabled ? 0 : 10,
-                  }}
-                  transition={{ duration: enabled ? 0.28 : 0, ease: "easeOut" }}
-                >
-                  <p className="lp-chapter-count">
-                    0{index + 1} <span>/ 03</span>
-                  </p>
-                  <h3>{entry.title}</h3>
-                  <p>{entry.body}</p>
-                  <Link className="lp-text-link" to={entry.path}>
-                    Explore {entry.label.toLowerCase()}{" "}
-                    <ArrowUpRight size={18} />
-                  </Link>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-          <div className="lp-journey-media">
-            <SceneSlot screen={item.screen} name={kind} />
-            <p className="lp-caption">
-              SeeCen / {item.label} <span>Sample store data</span>
-            </p>
-          </div>
-        </div>
-        <div className="lp-journey-progress" aria-hidden="true">
-          <span />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function GettingStarted() {
-  const { canInstall, install } = usePwaInstall();
-  return (
-    <section className="lp-start lp-container" id="developers">
-      <div className="lp-section-heading">
-        <p className="lp-eyebrow">
-          <span />
-          YOUR STORE. YOUR WAY.
-        </p>
-        <h2>
-          Use it today.
-          <br />
-          Make it yours tomorrow.
-        </h2>
-        <p>Start with a sample store. Or start with the source.</p>
-      </div>
-      <div className="lp-start-grid">
-        <article>
-          <Monitor size={28} />
-          <p className="lp-eyebrow">FOR SELLERS & STORE TEAMS</p>
-          <h3>
-            Meet your next
-            <br />
-            working day.
-          </h3>
-          <p>
-            Explore a populated store, work through an order, and see how the
-            pieces fit. No account or API key needed for the demo.
-          </p>
-          <ul>
-            <li>
-              <Check />
-              Sample data that you can reset
-            </li>
-            <li>
-              <Check />
-              Desktop, tablet, and mobile workflows
-            </li>
-            <li>
-              <Check />
-              Browser-local storage with backup controls
-            </li>
-          </ul>
-          <Link to="/demo/dashboard" className="lp-button lp-button-dark">
-            Try the demo <ArrowRight size={18} />
-          </Link>
-          {canInstall && (
-            <button className="lp-text-link" onClick={() => install()}>
-              <Download size={16} /> Install browser app
-            </button>
-          )}
-          <a
-            className="lp-text-link"
-            href={`${githubUrl}/blob/main/INSTALL.md`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Installation options <ArrowUpRight size={16} />
-          </a>
-        </article>
-        <article>
-          <Code2 size={28} />
-          <p className="lp-eyebrow">FOR DEVELOPERS & BUILDERS</p>
-          <h3>
-            A starting point.
-            <br />
-            Not a black box.
-          </h3>
-          <p>
-            Fork the React app, adapt the workflows, and connect your own
-            Supabase backend when you need shared data and real accounts.
-          </p>
-          <ul>
-            <li>
-              <Check />
-              MIT-licensed source code
-            </li>
-            <li>
-              <Check />
-              React, TypeScript, Vite, and shadcn/ui
-            </li>
-            <li>
-              <Check />
-              Database migrations and hosting guide
-            </li>
-          </ul>
-          <a
-            href={githubUrl}
-            className="lp-button lp-button-dark"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Github size={18} /> Build with SeeCen <ArrowUpRight size={18} />
-          </a>
-          <div className="lp-developer-links">
-            <a
-              className="lp-text-link"
-              href={`${githubUrl}/blob/main/SELF_HOSTING.md`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Self-hosting guide <ArrowUpRight size={16} />
-            </a>
-            <a
-              className="lp-text-link"
-              href={`${githubUrl}/archive/refs/heads/main.zip`}
-            >
-              <Download size={16} /> Source ZIP
-            </a>
-          </div>
-        </article>
-      </div>
-    </section>
-  );
-}
-
-const questions = [
-  [
-    "What is SeeCen?",
-    "SeeCen is an open-source seller operations workspace. It brings orders, products, inventory, fulfillment, shipping, returns, customers, finance, and analytics into one application.",
-  ],
-  [
-    "Is the demo connected to a real store?",
-    "No. The public demo uses synthetic sample data stored in your browser. You can explore workflows without connecting a real shop, courier, payment service, or AI provider. Demo actions do not process real payments or shipments.",
-  ],
-  [
-    "Where does my data live?",
-    "In demo/local mode, changes stay in this browser until you reset or clear its data. Use the backup controls to export your work. For shared, multi-user storage, configure your own Supabase backend using the self-hosting guide.",
-  ],
-  [
-    "Can my team use it together?",
-    "The app includes role-based workflows. To use real accounts and share data across devices, deploy it with your own Supabase project and complete the authentication and role setup. The browser demo is not a shared backend.",
-  ],
-  [
-    "How does the AI Coach work?",
-    "The demo provides deterministic, simulated guidance from sample store data. Connecting a real AI provider requires server-side configuration; no personal API key is required to explore the demo.",
-  ],
-  [
-    "Is it free to use and customize?",
-    "The code is MIT licensed. You can use, modify, and self-host it under that license. Hosting, database, AI, and other external services may have their own costs.",
-  ],
-];
 
 export default function Landing() {
-  const reducedMotion = useReducedMotion();
-  const [motionAllowed, setMotionAllowed] = useState(true);
+  const reduced = useReducedMotion();
+  const [motionOn, setMotionOn] = useState(true);
   const [sceneReady, setSceneReady] = useState(false);
-  const [activeSection, setActiveSection] = useState("");
-  const enabled = !reducedMotion && motionAllowed;
+  const [workflowTab, setWorkflowTab] = useState("orders");
+  const [productTab, setProductTab] = useState("sell");
+  const { canInstall, install, isStandalone } = usePwaInstall();
+  const animated = motionOn && !reduced;
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries)
-          if (entry.isIntersecting) setActiveSection(`#${entry.target.id}`);
-      },
-      { rootMargin: "-15% 0px -65% 0px" },
-    );
-    for (const [, id] of nav) {
-      const element = document.querySelector(id);
-      if (element) observer.observe(element);
-    }
-    return () => observer.disconnect();
-  }, []);
-  useEffect(() => {
-    if (!enabled) return;
-    const timeout = window.setTimeout(() => setSceneReady(true), 500);
-    return () => window.clearTimeout(timeout);
-  }, [enabled]);
+    if (!animated) return;
+    const timer = window.setTimeout(() => setSceneReady(true), 700);
+    return () => window.clearTimeout(timer);
+  }, [animated]);
+
   return (
-    <main className="lp" data-motion={enabled ? "on" : "off"}>
+    <main className={`lp ${animated ? "" : "lp-still"}`}>
       <a className="lp-skip" href="#product">
         Skip to product
       </a>
       <header className="lp-header">
-        <a href="#home" className="lp-brand" aria-label="SeeCen home">
-          <BrandMark className="lp-brand-mark" />
-          SeeCen<span>.</span>
-        </a>
-        <nav className="lp-desktop-nav" aria-label="Landing navigation">
-          {nav.map(([label, href]) => (
-            <a
-              key={href}
-              href={href}
-              aria-current={activeSection === href ? "location" : undefined}
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
-        <div className="lp-header-actions">
-          <button
-            className="lp-icon-button"
-            title={enabled ? "Pause motion" : "Enable motion"}
-            aria-label={enabled ? "Pause motion" : "Enable motion"}
-            aria-pressed={enabled}
-            disabled={!!reducedMotion}
-            onClick={() => setMotionAllowed(!motionAllowed)}
-          >
-            {enabled ? <Pause size={16} /> : <Play size={16} />}
-          </button>
-          <a
-            className="lp-header-github"
-            href={githubUrl}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Build with SeeCen on GitHub"
-          >
-            <Github size={18} />
+        <div className="lp-container lp-header-inner">
+          <a href="#home" className="lp-brand" aria-label="SeeCen home">
+            <BrandMark className="lp-brand-mark" />
+            SeeCen
+            <span className="lp-brand-divider" />
+            <span className="lp-brand-note">Seller workspace</span>
           </a>
-          <Link className="lp-button lp-button-small" to="/demo/dashboard">
-            Try the demo <ArrowUpRight size={16} />
-          </Link>
-          <Sheet>
-            <SheetTrigger asChild>
-              <button
-                className="lp-mobile-menu lp-icon-button"
-                aria-label="Open navigation"
-              >
-                <Menu size={21} />
-              </button>
-            </SheetTrigger>
-            <SheetContent side="right" className="lp-menu">
-              <SheetTitle className="flex items-center gap-3"><BrandMark />SeeCen</SheetTitle>
-              <nav aria-label="Mobile landing navigation">
-                {nav.map(([label, href]) => (
-                  <SheetClose asChild key={href}>
-                    <a href={href}>
-                      {label}
-                      <ArrowUpRight size={20} />
-                    </a>
-                  </SheetClose>
-                ))}
-                <a href={githubUrl} target="_blank" rel="noreferrer">
-                  Build with SeeCen <Github size={20} />
-                </a>
-                <Link to="/demo/dashboard">
-                  Try the demo <ArrowRight size={20} />
-                </Link>
-              </nav>
-            </SheetContent>
-          </Sheet>
+          <nav aria-label="Main navigation" className="lp-desktop-nav">
+            {nav.map(([label, href]) => (
+              <a key={href} href={href}>
+                {label}
+              </a>
+            ))}
+          </nav>
+          <div className="lp-header-actions">
+            <button
+              type="button"
+              className="lp-motion"
+              aria-label={animated ? "Pause motion" : "Enable motion"}
+              aria-pressed={animated}
+              onClick={() => setMotionOn((value) => !value)}
+              disabled={!!reduced}
+              title={
+                reduced
+                  ? "Reduced motion is enabled on your device"
+                  : animated
+                    ? "Pause motion"
+                    : "Enable motion"
+              }
+            >
+              {animated ? <Pause /> : <Play />}
+            </button>
+            <a
+              className="lp-github"
+              href={githubUrl}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="SeeCen on GitHub"
+            >
+              <Github size={18} />
+            </a>
+            <Button asChild className="lp-header-demo">
+              <Link to="/demo/dashboard">
+                Try the demo <ArrowUpRight />
+              </Link>
+            </Button>
+            <Sheet>
+              <SheetTrigger asChild>
+                <button
+                  type="button"
+                  className="lp-menu"
+                  aria-label="Open navigation"
+                >
+                  <Menu />
+                </button>
+              </SheetTrigger>
+              <SheetContent>
+                <SheetTitle>
+                  <span className="flex items-center gap-2">
+                    <BrandMark className="h-7 w-7" />
+                    SeeCen
+                  </span>
+                </SheetTitle>
+                <SheetDescription className="sr-only">
+                  Product, workflows, and developer resources.
+                </SheetDescription>
+                <nav className="lp-mobile-nav" aria-label="Mobile navigation">
+                  {nav.map(([label, href]) => (
+                    <SheetClose key={href} asChild>
+                      <a href={href}>
+                        {label}
+                        <ArrowUpRight size={16} />
+                      </a>
+                    </SheetClose>
+                  ))}
+                  <a href={githubUrl} target="_blank" rel="noreferrer">
+                    GitHub <Github size={16} />
+                  </a>
+                </nav>
+              </SheetContent>
+            </Sheet>
+          </div>
         </div>
       </header>
-      <section className="lp-hero" id="home">
-        <div className="lp-hero-copy">
+
+      <section id="home" className="lp-hero">
+        <div className="lp-container lp-hero-copy">
           <p className="lp-eyebrow">
-            <span />
-            OPEN SOURCE. OPEN FOR BUSINESS.
+            <span className="lp-live-dot" />
+            Open source. Ready for your working day.
           </p>
           <h1>
             SeeCen<span>.</span>
           </h1>
-          <p className="lp-hero-title">Your seller operations, together.</p>
+          <p className="lp-hero-subtitle">One workspace. Every order.</p>
           <p className="lp-hero-description">
-            Orders, inventory, shipping, and finances.
-            <br className="lp-desktop-break" /> One workspace for the people who
-            keep your store moving.
+            From the first sale to the final settlement.
+            <br />
+            Bring your orders, stock, customers, and finances together.
           </p>
-          <div className="lp-actions">
-            <Link className="lp-button" to="/demo/dashboard">
-              Try the demo <ArrowUpRight size={18} />
-            </Link>
-            <a
-              className="lp-button lp-button-outline"
-              href={githubUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Github size={18} /> Build with SeeCen
-            </a>
+          <div className="lp-hero-actions">
+            <Button asChild>
+              <Link to="/demo/dashboard">
+                Explore the demo <ArrowRight />
+              </Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <a href={githubUrl} target="_blank" rel="noreferrer">
+                <Github />
+                Build with SeeCen
+              </a>
+            </Button>
+          </div>
+          <p className="lp-hero-note">
+            Sample store included
+            <span />
+            No signup needed
+          </p>
+        </div>
+        <div
+          className="lp-scene-slot lp-scene-hero"
+          data-screen="hub"
+          data-scene="hero"
+        >
+          <div className="lp-scene-poster">
+            <ProductImage screen="hub" eager />
           </div>
         </div>
-        <SceneSlot screen="hub" name="hero" eager />
-        <div className="lp-hero-foot">
-          <span>
-            <span className="lp-status-dot" /> Real app. Sample store. No
-            signup.
-          </span>
+        <div className="lp-hero-caption">
+          <span>THE SEECEN WORKSPACE</span>
           <a href="#workflows">
-            Meet your new workflow <ArrowDown size={16} />
+            Take a closer look <ArrowDown size={14} />
           </a>
         </div>
       </section>
-      <section className="lp-intro lp-container">
-        <p className="lp-eyebrow">
-          <span />
-          LESS SWITCHING. MORE DOING.
-        </p>
+      {sceneReady && animated && (
+        <SceneBoundary>
+          <Suspense fallback={null}>
+            <ProductScene />
+          </Suspense>
+        </SceneBoundary>
+      )}
+
+      <section className="lp-overview lp-container">
+        <p className="lp-eyebrow">Less switching. More doing.</p>
         <h2>
-          The order comes in.
+          The whole day,
           <br />
-          Everything else <span>comes together.</span>
+          <span>in one place.</span>
         </h2>
-        <div className="lp-intro-bottom">
-          <p>
-            See what needs attention, keep stock in check, and follow the money.
-            Connected workflows, from the first sale to the final settlement.
-          </p>
-          <a href="#product" className="lp-text-link">
-            See what is inside <ArrowDown size={18} />
-          </a>
+        <div className="lp-overview-items">
+          {[
+            {
+              icon: ShoppingBag,
+              title: "Keep orders moving",
+              copy: "Find the next order, check its status, and take action.",
+            },
+            {
+              icon: Boxes,
+              title: "Stay ahead of stock",
+              copy: "Know what is available and what needs replenishing.",
+            },
+            {
+              icon: ChartNoAxesCombined,
+              title: "See the full picture",
+              copy: "Track sales, settlements, and work that needs attention.",
+            },
+          ].map((item) => (
+            <Reveal
+              enabled={animated}
+              key={item.title}
+              className="lp-overview-item"
+            >
+              <item.icon size={21} />
+              <h3>{item.title}</h3>
+              <p>{item.copy}</p>
+            </Reveal>
+          ))}
         </div>
       </section>
-      <Journey kind="workflow" enabled={enabled} />
-      <Journey kind="insights" enabled={enabled} />
-      <section className="lp-product lp-container" id="product">
-        <div className="lp-section-heading">
-          <p className="lp-eyebrow">
-            <span />
-            ONE WORKSPACE. MANY MOVING PARTS.
-          </p>
-          <h2>
-            Built for the whole
-            <br />
-            working day.
-          </h2>
+
+      <section id="workflows" className="lp-workflows">
+        <div className="lp-container">
+          <div className="lp-section-title">
+            <div>
+              <p className="lp-eyebrow">Connected workflows</p>
+              <h2>
+                From placed
+                <br />
+                to on its way.
+              </h2>
+            </div>
+            <p>
+              A clear handoff at every step.
+              <br />
+              The right information, where you need it.
+            </p>
+          </div>
+          <Tabs
+            value={workflowTab}
+            onValueChange={setWorkflowTab}
+            className="lp-workflow-tabs"
+          >
+            <TabsList aria-label="Order workflow" className="lp-workflow-list">
+              {workflow.map((item, i) => (
+                <TabsTrigger key={item.screen} value={item.screen}>
+                  <span className="lp-step-number">0{i + 1}</span>
+                  <span>{item.label}</span>
+                  <ArrowUpRight size={16} />
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {workflow.map((item) => (
+              <TabsContent
+                key={item.screen}
+                value={item.screen}
+                className="lp-workflow-panel"
+              >
+                <div className="lp-workflow-copy">
+                  <PackageCheck size={22} />
+                  <h3>{item.title}</h3>
+                  <p>{item.body}</p>
+                  <Link className="lp-text-link" to={item.path}>
+                    Explore {item.label.toLowerCase()} <ArrowRight size={16} />
+                  </Link>
+                  <p className="lp-proof-label">
+                    Actual interface. Synthetic sample data.
+                  </p>
+                </div>
+                <div className="lp-product-frame">
+                  <div className="lp-frame-toolbar">
+                    <span className="lp-window-dots">
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    <span>SeeCen / {item.label}</span>
+                    <ArrowUpRight size={12} />
+                  </div>
+                  <ProductImage screen={item.screen} />
+                </div>
+              </TabsContent>
+            ))}
+          </Tabs>
+        </div>
+      </section>
+
+      <section id="product" className="lp-product lp-container">
+        <div className="lp-section-title">
+          <div>
+            <p className="lp-eyebrow">Made for the moving parts</p>
+            <h2>
+              Your business.
+              <br />A little more connected.
+            </h2>
+          </div>
           <p>
-            Find your workflow. Open the real screen. Make yourself at home.
+            Start with the task in front of you.
+            <br />
+            Find everything else alongside it.
           </p>
         </div>
-        <Tabs defaultValue="sell" className="lp-product-tabs">
-          <TabsList aria-label="Product areas">
-            {productGroups.map((group) => (
-              <TabsTrigger key={group.id} value={group.id}>
-                {group.label}
-              </TabsTrigger>
-            ))}
+        <Tabs value={productTab} onValueChange={setProductTab}>
+          <TabsList className="lp-product-tabs" aria-label="Product areas">
+            {productGroups.map((group, i) => {
+              const Icon = groupIcons[i];
+              return (
+                <TabsTrigger key={group.id} value={group.id}>
+                  <Icon size={17} />
+                  {group.label}
+                </TabsTrigger>
+              );
+            })}
           </TabsList>
           {productGroups.map((group) => (
-            <TabsContent key={group.id} value={group.id}>
-              <div className="lp-product-layout">
-                <div>
-                  <Package size={26} />
-                  <h3>{group.title}</h3>
-                  <ul>
-                    {group.points.map((point) => (
-                      <li key={point}>
-                        <Check size={16} />
-                        {point}
-                      </li>
-                    ))}
-                  </ul>
-                  <Link className="lp-button lp-button-dark" to={group.path}>
+            <TabsContent
+              key={group.id}
+              value={group.id}
+              className="lp-product-panel"
+            >
+              <div className="lp-product-frame">
+                <ProductImage screen={group.screen} />
+              </div>
+              <div className="lp-product-details">
+                <h3>{group.title}</h3>
+                <ul>
+                  {group.points.map((point) => (
+                    <li key={point}>
+                      <Check size={16} />
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+                <Button variant="outline" asChild>
+                  <Link to={group.path}>
                     {group.cta}
-                    <ArrowUpRight size={18} />
+                    <ArrowUpRight />
                   </Link>
-                </div>
-                <figure>
-                  <ProductImage screen={group.screen} />
-                  <figcaption>
-                    Actual SeeCen interface / sample store data
-                  </figcaption>
-                </figure>
+                </Button>
               </div>
             </TabsContent>
           ))}
         </Tabs>
       </section>
-      <GettingStarted />
+
+      <section id="developers" className="lp-start">
+        <div className="lp-container">
+          <div className="lp-section-title">
+            <div>
+              <p className="lp-eyebrow">Two ways in</p>
+              <h2>
+                Run your store.
+                <br />
+                Or make it your own.
+              </h2>
+            </div>
+            <span className="lp-license">
+              <Code2 size={16} /> MIT licensed
+            </span>
+          </div>
+          <div className="lp-start-grid">
+            <Reveal enabled={animated} className="lp-start-option">
+              <ShoppingBag size={25} />
+              <p className="lp-eyebrow">For sellers & teams</p>
+              <h3>
+                Start with a store,
+                <br />
+                not a setup guide.
+              </h3>
+              <p>
+                Explore a working sample store. Try an order, check the stock,
+                and see how the pieces fit before connecting your business.
+              </p>
+              <div className="lp-start-links">
+                <Button asChild>
+                  <Link to="/demo/dashboard">
+                    Open the demo
+                    <ArrowRight />
+                  </Link>
+                </Button>
+                {canInstall && !isStandalone ? (
+                  <Button variant="outline" onClick={() => void install()}>
+                    <Download />
+                    Install app
+                  </Button>
+                ) : (
+                  <a
+                    className="lp-text-link"
+                    href={`${githubUrl}/blob/main/INSTALL.md`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Installation options
+                    <ArrowUpRight size={15} />
+                  </a>
+                )}
+              </div>
+              <p className="lp-fine-print">
+                Browser-local data. Export backups from the app.
+              </p>
+            </Reveal>
+            <Reveal enabled={animated} className="lp-start-option">
+              <Code2 size={25} />
+              <p className="lp-eyebrow">For developers & builders</p>
+              <h3>
+                Your workflow.
+                <br />
+                Your source code.
+              </h3>
+              <p>
+                Fork the React app, adapt the workflows, and connect your
+                Supabase backend for shared data, team access, and real
+                accounts.
+              </p>
+              <div className="lp-code-line">
+                <span>React</span>
+                <span>TypeScript</span>
+                <span>Supabase</span>
+                <span>shadcn/ui</span>
+              </div>
+              <div className="lp-start-links">
+                <Button variant="outline" asChild>
+                  <a href={githubUrl} target="_blank" rel="noreferrer">
+                    <Github />
+                    Get the source
+                    <ArrowUpRight />
+                  </a>
+                </Button>
+                <a
+                  className="lp-text-link"
+                  href={`${githubUrl}/archive/refs/heads/main.zip`}
+                >
+                  <Download size={15} />
+                  Source ZIP
+                </a>
+              </div>
+              <a
+                className="lp-text-link lp-docs-link"
+                href={`${githubUrl}/blob/main/SELF_HOSTING.md`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Read the self-hosting guide
+                <ArrowRight size={15} />
+              </a>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
       <section className="lp-faq lp-container">
-        <div className="lp-section-heading">
-          <p className="lp-eyebrow">
-            <span />A FEW GOOD QUESTIONS
-          </p>
-          <h2>
-            Before you
-            <br />
-            jump in.
-          </h2>
-        </div>
         <div>
-          {questions.map(([question, answer]) => (
-            <details key={question}>
-              <summary>
-                {question}
-                <span>
-                  <ArrowDown size={18} />
-                </span>
-              </summary>
-              <p>{answer}</p>
-            </details>
-          ))}
+          <p className="lp-eyebrow">Good to know</p>
+          <h2>
+            A few things,
+            <br />
+            before you start.
+          </h2>
+          <a
+            className="lp-text-link"
+            href={`${githubUrl}/blob/main/SELF_HOSTING.md`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Read the docs
+            <ArrowUpRight size={15} />
+          </a>
         </div>
+        <Accordion type="single" collapsible>
+          {questions.map(([question, answer], i) => (
+            <AccordionItem value={`faq-${i}`} key={question}>
+              <AccordionTrigger>{question}</AccordionTrigger>
+              <AccordionContent>{answer}</AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
       </section>
       <section className="lp-closing">
         <div className="lp-container">
-          <p className="lp-eyebrow">
-            <span />
-            YOUR NEXT CHAPTER
-          </p>
+          <BrandMark className="h-10 w-10" />
           <h2>
-            Less juggling.
+            A clearer way
             <br />
-            More business.
+            to run your day.
           </h2>
-          <p>Take a look around. Then make it your own.</p>
-          <div className="lp-actions">
-            <Link className="lp-button" to="/demo/dashboard">
-              Try the demo <ArrowUpRight size={18} />
-            </Link>
-            <a
-              className="lp-button lp-button-outline"
-              href={githubUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Github size={18} /> Build with SeeCen
-            </a>
+          <div className="lp-hero-actions">
+            <Button asChild>
+              <Link to="/demo/dashboard">
+                Try SeeCen
+                <ArrowRight />
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <a href={githubUrl} target="_blank" rel="noreferrer">
+                <Github />
+                Build with SeeCen
+              </a>
+            </Button>
           </div>
         </div>
       </section>
       <footer className="lp-footer lp-container">
         <a className="lp-brand" href="#home">
           <BrandMark className="lp-brand-mark" />
-          SeeCen<span>.</span>
+          SeeCen
         </a>
         <p>Open-source seller operations.</p>
         <nav aria-label="Footer">
@@ -716,15 +656,8 @@ export default function Landing() {
             MIT license
           </a>
         </nav>
-        <span>2026 SeeCen</span>
+        <small>{new Date().getFullYear()} SeeCen</small>
       </footer>
-      {enabled && sceneReady && (
-        <SceneBoundary>
-          <Suspense fallback={null}>
-            <ProductScene />
-          </Suspense>
-        </SceneBoundary>
-      )}
     </main>
   );
 }

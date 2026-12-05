@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { PageLoading } from '@/components/ui/page-loading';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useStore } from '@/contexts/StoreContext';
@@ -217,36 +218,36 @@ export default function Fulfillment() {
   return (
     <DashboardLayout>
       <div className="space-y-5 animate-fade-in">
-        <div className="flex items-center justify-between">
+        <div className="page-heading flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-display">Fulfillment</h1>
             <p className="text-muted-foreground text-sm mt-1">Pick, pack, and dispatch orders by SLA urgency</p>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="relative">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <div className="relative w-full">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-              <Input placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8 w-48 h-9 text-sm" />
+              <Input aria-label="Search fulfillment orders" placeholder="Search orders..." value={search} onChange={(e) => setSearch(e.target.value)} className="h-11 w-full pl-8 text-sm sm:w-48" />
             </div>
           </div>
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-3 gap-4">
-          <div className="stat-card">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4">
+          <div className="stat-card p-3 sm:p-5">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-warning/10 flex items-center justify-center"><Clock className="w-5 h-5 text-warning" /></div>
+              <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-warning/10 sm:flex"><Clock className="w-5 h-5 text-warning" /></div>
               <div><p className="text-2xl font-bold">{picklistOrders.length}</p><p className="text-xs text-muted-foreground">To Pick</p></div>
             </div>
           </div>
-          <div className="stat-card">
+          <div className="stat-card p-3 sm:p-5">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center"><Package className="w-5 h-5 text-primary" /></div>
+              <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 sm:flex"><Package className="w-5 h-5 text-primary" /></div>
               <div><p className="text-2xl font-bold">{packingOrders.length}</p><p className="text-xs text-muted-foreground">To Pack</p></div>
             </div>
           </div>
-          <div className="stat-card">
+          <div className="stat-card p-3 sm:p-5">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-success/10 flex items-center justify-center"><Truck className="w-5 h-5 text-success" /></div>
+              <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-success/10 sm:flex"><Truck className="w-5 h-5 text-success" /></div>
               <div><p className="text-2xl font-bold">{dispatchOrders.length}</p><p className="text-xs text-muted-foreground">To Dispatch</p></div>
             </div>
           </div>
@@ -273,7 +274,7 @@ export default function Fulfillment() {
 
               <div className="glass-card overflow-hidden">
                 {loading ? (
-                  <div className="p-12 text-center"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" /></div>
+                  <PageLoading variant="order-queue" header={false} label="Loading fulfillment orders" className="px-4" />
                 ) : filtered(tab).length === 0 ? (
                   <div className="p-12 text-center">
                     <CheckCircle className="w-12 h-12 text-success mx-auto mb-4 opacity-50" />

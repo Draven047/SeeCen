@@ -17,8 +17,8 @@ export const assets = Object.fromEntries(
   Object.entries(descriptions).map(([name, alt]) => [
     name,
     {
-      desktop: `/landing/v3/${name}-desktop.png`,
-      mobile: `/landing/v3/${name}-mobile.png`,
+      desktop: `/landing/v4/${name}-desktop.png`,
+      mobile: `/landing/v4/${name}-mobile.png`,
       alt,
     },
   ]),

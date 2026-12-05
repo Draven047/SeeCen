@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import {
   Inbox, Search, Filter, RefreshCw, Upload, Store, Globe, Instagram,
   MessageCircle, ShoppingCart, FileSpreadsheet, Package, AlertTriangle,
-  Clock, Plus, X, ArrowUpDown, ExternalLink, Loader2,
+  Clock, Plus, X, ArrowUpDown, ExternalLink, Loader2, List, ScanLine,
   CheckCircle2, XCircle, PackageCheck, Truck, Timer, ChevronRight,
   User, MapPin, FileText, Printer
 } from 'lucide-react';
@@ -34,6 +34,10 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { generatePackSlip } from '@/lib/packSlip';
 import { ORDER_MESSAGE_LABELS, orderMessage, waLink, type OrderMessageKind } from '@/lib/whatsapp';
 import { rtoRisk } from '@/lib/rtoRisk';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { SegmentedControl } from '@/components/ui/segmented-control';
+import { NewOrderFAB } from '@/components/layout/NewOrderFAB';
+import '@/components/orders/order-queue.css';
 
 const PRE_DISPATCH_STATUSES = ['new', 'unfulfilled', 'accepted', 'picking', 'packed', 'ready'];
 
@@ -90,7 +94,10 @@ const STATUS_TABS = [
   { key: 'in_transit', label: 'In Transit', statuses: ['in_transit'] },
   { key: 'delivered', label: 'Delivered', statuses: ['delivered', 'fulfilled'] },
   { key: 'issues', label: 'Issues', statuses: ['declined', 'cancelled', 'failed_delivery', 'rto', 'returned', 'partial_fulfilled', 'partially_fulfilled'] },
+  { key: 'open', label: 'To fulfill', statuses: [...PRE_DISPATCH_STATUSES, 'pickup_scheduled', 'handover'] },
 ];
+
+const QUEUE_VIEWS = ['all', 'open', 'in_transit', 'delivered', 'issues'];
 
 const NEXT_STATUS: Record<string, { label: string; status: string; icon: React.ElementType }> = {
   new_orders: { label: 'Accept', status: 'accepted', icon: CheckCircle2 },
@@ -153,10 +160,11 @@ function getTimelineIndex(status: string): number {
 
 export default function Orders() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const { currentStore } = useStore();
   const navigate = useNavigate();
-  const isMobile = useIsMobile();
+  const useDetailSheet = useIsMobile(1180);
+  const canCreateOrder = role === 'admin' || role === 'manager' || role === 'sales';
 
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -179,7 +187,7 @@ export default function Orders() {
   const [detailItems, setDetailItems] = useState<OrderItem[]>([]);
   const [loadingItems, setLoadingItems] = useState(false);
   const [itemsError, setItemsError] = useState(false);
-  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+  const detailPanelRef = useRef<HTMLElement>(null);
 
   // Action dialogs
   const [declineDialogOpen, setDeclineDialogOpen] = useState(false);
@@ -225,7 +233,6 @@ export default function Orders() {
   useEffect(() => {
     setOrders([]);
     setSelectedId(null);
-    setMobileDetailOpen(false);
     void fetchOrders();
     return () => { fetchSequence.current += 1; };
   }, [fetchOrders]);
@@ -307,6 +314,27 @@ export default function Orders() {
   const bulkEligible = queue.filter(order => bulkAction && getNextAction(order)?.status === bulkAction.status);
   const selectedBulkOrders = bulkEligible.filter(order => bulkIds.has(order.id));
 
+  useEffect(() => {
+    const panel = detailPanelRef.current;
+    if (!panel || useDetailSheet) return;
+    // The sticky panel starts below the toolbar. Keep its actions in the viewport
+    // both before and after the page scrolls past that toolbar.
+    const fitPanel = () => {
+      const top = Math.max(80, panel.getBoundingClientRect().top);
+      panel.style.setProperty('--detail-height', `${Math.max(240, window.innerHeight - top - 16)}px`);
+    };
+    fitPanel();
+    const observer = new ResizeObserver(fitPanel);
+    if (panel.parentElement) observer.observe(panel.parentElement);
+    window.addEventListener('resize', fitPanel);
+    window.addEventListener('scroll', fitPanel, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', fitPanel);
+      window.removeEventListener('scroll', fitPanel);
+    };
+  }, [selectedId, useDetailSheet]);
+
   useEffect(() => { setBulkIds(new Set()); }, [activeTab, search, channelFilter, statusFilter, paymentFilter, fulfillmentTypeFilter, storeId]);
 
   const activeFilterCount = [channelFilter, statusFilter, paymentFilter, fulfillmentTypeFilter]
@@ -384,7 +412,6 @@ export default function Orders() {
 
   const selectOrder = (id: string) => {
     setSelectedId(id);
-    if (isMobile) setMobileDetailOpen(true);
   };
 
   // CSV Import
@@ -614,11 +641,11 @@ export default function Orders() {
         </div>
 
         {/* Actions Footer */}
-        <div className="shrink-0 border-t border-border bg-background p-3 space-y-2">
+        <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-border bg-background p-3">
           {/* Primary action */}
           {nextAction && (
             <Button
-              className="min-h-11 w-full gap-2"
+              className="col-span-2 min-h-11 w-full gap-2"
               size="sm"
               disabled={updatingId !== null}
               onClick={() => updateStatus(selectedOrder.id, nextAction.status)}
@@ -648,7 +675,7 @@ export default function Orders() {
               <PopoverTrigger asChild>
                 <Button variant="outline" className="min-h-11 w-full gap-2 text-[#187c40] hover:text-[#126b35]" size="sm">
                   <MessageCircle className="w-4 h-4" />
-                  {t('Send WhatsApp Update')}
+                  {t('WhatsApp')}
                 </Button>
               </PopoverTrigger>
               <PopoverContent align="center" className="w-64 p-1.5">
@@ -706,13 +733,13 @@ export default function Orders() {
             }
           >
             <Printer className="w-4 h-4" />
-            {t('Print Pack Slip')}
+            {t('Pack slip')}
           </Button>
 
           {/* Full details link */}
           <Button
             variant="ghost"
-            className="min-h-11 w-full gap-2 text-sm"
+            className="col-span-2 min-h-11 w-full gap-2 text-sm"
             size="sm"
             onClick={() => navigate(`/demo/orders/${selectedOrder.id}`)}
           >
@@ -725,33 +752,33 @@ export default function Orders() {
 
   return (
     <DashboardLayout>
-      <div className="flex min-w-0 flex-col pb-20 animate-fade-in md:h-[calc(100dvh-9rem)] md:min-h-[560px] md:pb-0">
+      <div className="orders-workspace flex min-w-0 flex-col pb-20 md:pb-0">
         {/* ─── Header ─── */}
-        <div className="mb-3 shrink-0 space-y-3">
-          <div className="flex items-center justify-between gap-3">
+        <div className="mb-5 shrink-0 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="text-2xl font-semibold text-[#17191c] md:text-3xl">{t('Orders')}</h1>
-              <p className="mt-1 text-xs text-muted-foreground">{orders.length} orders{currentStore ? ` · ${currentStore.name}` : ''}</p>
+              <h1 className="text-2xl font-semibold">{t('Orders')}</h1>
+              <p className="mt-1 text-sm text-muted-foreground">{currentStore?.name || 'All stores'}</p>
             </div>
-            <Button className="min-h-11 shrink-0 gap-1.5" onClick={() => navigate('/demo/orders/new')}>
+            {canCreateOrder && <Button className="min-h-11 shrink-0 gap-1.5" onClick={() => navigate('/demo/orders/new')}>
               <Plus className="h-4 w-4" /> {t('New order')}
-            </Button>
+            </Button>}
           </div>
-          <div className="flex min-w-0 items-center gap-2">
-            <div className="relative min-w-0 flex-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <div className="relative min-w-0 flex-[1_1_0%]">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 aria-label="Search orders"
-                placeholder={t('Search orders...')}
+                placeholder={t('Search order or customer')}
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="h-11 rounded-full bg-white pl-9 pr-11 text-base md:text-sm"
+                className="h-11 rounded-md bg-white pl-9 pr-11 text-base md:text-sm"
               />
-              {search && <button type="button" aria-label="Clear search" className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-primary" onClick={() => setSearch('')}><X className="h-4 w-4" /></button>}
+              {search && <button type="button" aria-label="Clear search" className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-primary" onClick={() => setSearch('')}><X className="h-4 w-4" /></button>}
             </div>
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline" size="icon" className="relative h-11 w-11 shrink-0" aria-label={`Filters${activeFilterCount ? `, ${activeFilterCount} active` : ''}`}>
+                <Button variant="outline" size="icon" title="Filter orders" className="relative h-11 w-11 shrink-0" aria-label={`Filters${activeFilterCount ? `, ${activeFilterCount} active` : ''}`}>
                   <Filter className="h-4 w-4" />
                   {activeFilterCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] text-primary-foreground">{activeFilterCount}</span>}
                 </Button>
@@ -768,12 +795,7 @@ export default function Orders() {
                       <SelectTrigger id="order-channel" className="h-11"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">All channels</SelectItem>
-                        <SelectItem value="in_store">In-Store</SelectItem>
-                        <SelectItem value="website">Website</SelectItem>
-                        <SelectItem value="instagram">Instagram</SelectItem>
-                        <SelectItem value="whatsapp">WhatsApp</SelectItem>
-                        <SelectItem value="marketplace">Marketplace</SelectItem>
-                        <SelectItem value="csv_import">CSV import</SelectItem>
+                        {Object.entries(CHANNEL_CONFIG).map(([channel, config]) => <SelectItem key={channel} value={channel}>{config.label}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
@@ -802,25 +824,27 @@ export default function Orders() {
                 </div>
               </PopoverContent>
             </Popover>
-            <Button variant="outline" size="icon" className="h-11 w-11 shrink-0" onClick={fetchOrders} disabled={loading} aria-label="Refresh orders">
+            <Button variant="outline" size="icon" title="Refresh orders" className="h-11 w-11 shrink-0" onClick={fetchOrders} disabled={loading} aria-label="Refresh orders">
               <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
             </Button>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <Button
-              variant={posMode ? "default" : "outline"}
-              size="sm"
-              className="min-h-[44px] gap-1.5"
-              aria-pressed={posMode}
-              onClick={() => setPosMode((next) => !next)}
-            >
-              <ShoppingCart className="w-4 h-4" />
-              {posMode ? 'POS mode on' : 'POS mode'}
-            </Button>
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 lg:w-auto">
+            <SegmentedControl
+              label="Order layout"
+              value={posMode ? 'pos' : 'list'}
+              onValueChange={value => setPosMode(value === 'pos')}
+              options={[
+                { value: 'list', label: <span className="flex items-center gap-2"><List className="h-4 w-4" /> List</span> },
+                { value: 'pos', label: <span className="flex items-center gap-2"><ScanLine className="h-4 w-4" /> POS</span> },
+              ]}
+            />
+            <div className="flex items-center gap-1">
+            {canCreateOrder && <NewOrderFAB inlineScanner />}
             <input ref={fileInputRef} type="file" accept=".csv" className="hidden" onChange={handleFileSelect} />
-            <Button variant="ghost" className="h-11 gap-1.5 text-xs" onClick={() => fileInputRef.current?.click()}>
-              <Upload className="h-4 w-4" /> Import CSV
+            <Button variant="ghost" aria-label="Import CSV" title="Import CSV" className="h-11 w-11 gap-1.5 p-0 text-xs sm:w-auto sm:px-3" onClick={() => fileInputRef.current?.click()}>
+              <Upload className="h-4 w-4" /><span className="hidden sm:inline">Import CSV</span>
             </Button>
+            </div>
+          </div>
           </div>
         </div>
 
@@ -850,56 +874,25 @@ export default function Orders() {
         )}
 
         {/* ─── Status Tabs ─── */}
-        <div className="mb-2 md:hidden">
-          <Select value={activeTab} onValueChange={value => { setActiveTab(value); setSelectedId(null); }}>
-            <SelectTrigger aria-label="Order status" className="h-11 bg-white font-semibold"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {STATUS_TABS.map(stage => <SelectItem key={stage.key} value={stage.key} className="min-h-11">{t(stage.label)} ({tabCounts[stage.key] || 0})</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <div aria-label="Order status" className="mb-1 hidden shrink-0 items-center gap-1 overflow-x-auto pb-2 md:flex">
-          {STATUS_TABS.map(tab => {
-            const count = tabCounts[tab.key] || 0;
-            const isActive = activeTab === tab.key;
-            const tabOrders = filtered.filter(o => tab.statuses.includes(o.fulfillment_status));
-            const hasUrgent = tabOrders.some(o => getUrgencyScore(o) <= 1);
-            return (
-              <button
-                key={tab.key}
-                aria-pressed={isActive}
-                onClick={() => { setActiveTab(tab.key); setSelectedId(null); }}
-                className={cn(
-                  'inline-flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-colors shrink-0',
-                  isActive
-                    ? 'bg-primary text-primary-foreground shadow-sm'
-                    : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground',
-                  !isActive && hasUrgent && count > 0 && 'ring-1 ring-destructive/40 text-destructive'
-                )}
-              >
-                {t(tab.label)}
-                {count > 0 && (
-                  <span className={cn(
-                    'text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1',
-                    isActive ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-background text-foreground',
-                    !isActive && hasUrgent && 'bg-destructive/10 text-destructive'
-                  )}>
-                    {count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <Tabs value={QUEUE_VIEWS.includes(activeTab) ? activeTab : 'open'} onValueChange={value => { setActiveTab(value); setSelectedId(null); }} className="min-w-0">
+          <TabsList aria-label="Order queues" className="w-full justify-start">
+            {QUEUE_VIEWS.map(key => {
+              const view = STATUS_TABS.find(tab => tab.key === key)!;
+              return <TabsTrigger key={key} value={key} className="gap-2" onClick={() => { setActiveTab(key); setSelectedId(null); }}>
+                {t(view.label)} <span className="text-xs tabular-nums text-muted-foreground">{tabCounts[key] || 0}</span>
+              </TabsTrigger>;
+            })}
+          </TabsList>
+        <TabsContent value={QUEUE_VIEWS.includes(activeTab) ? activeTab : 'open'} className="mt-0">
 
         {/* ─── Queue Summary Bar ─── */}
-        <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 py-3">
           <div className="flex flex-wrap items-center gap-2">
             {bulkEligible.length > 0 && <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs">
               <Checkbox aria-label="Select all orders in queue" disabled={updatingId !== null} checked={selectedBulkOrders.length === bulkEligible.length ? true : selectedBulkOrders.length > 0 ? 'indeterminate' : false} onCheckedChange={checked => setBulkIds(checked === true ? new Set(bulkEligible.map(order => order.id)) : new Set())} />
               {t('Select all')}
             </label>}
-            <p role="status" className="text-sm font-medium text-foreground">
+            <p role="status" className={cn("text-sm font-medium text-foreground", !selectedBulkOrders.length && "sr-only sm:not-sr-only")}>
               {queue.length === 0
                 ? t('No orders in view')
                 : selectedBulkOrders.length > 0 ? `${selectedBulkOrders.length}/${queue.length} ${t('selected')}` : `${queue.length} ${t(queue.length === 1 ? 'order' : 'orders')}`}
@@ -923,13 +916,20 @@ export default function Orders() {
             {queue.length > 0 && (() => {
               const urgentCount = queue.filter(o => getUrgencyScore(o) <= 1).length;
               return urgentCount > 0 ? (
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-destructive bg-destructive/10 px-1.5 py-0.5 rounded-full">
+                <span className="hidden items-center gap-1 text-xs font-medium text-destructive sm:inline-flex">
                   <AlertTriangle className="w-2.5 h-2.5" />
                   {urgentCount} {t('urgent')}
                 </span>
               ) : null;
             })()}
           </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
+          <Select value={activeTab} onValueChange={value => { setActiveTab(value); setSelectedId(null); }}>
+            <SelectTrigger aria-label="Fulfillment stage" className="h-11 w-auto max-w-full gap-2 border-0 bg-transparent px-2 text-xs shadow-none"><Filter className="h-3 w-3" /><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {STATUS_TABS.map(stage => <SelectItem key={stage.key} value={stage.key}>{t(stage.label)} ({tabCounts[stage.key] || 0})</SelectItem>)}
+            </SelectContent>
+          </Select>
           <Select value={sortMode} onValueChange={v => setSortMode(v as SortMode)}>
             <SelectTrigger aria-label="Sort orders" className="h-11 w-auto gap-1 border-0 px-2 text-xs shadow-none">
               <ArrowUpDown className="w-3 h-3" />
@@ -942,12 +942,16 @@ export default function Orders() {
               <SelectItem value="highest">Highest Amount</SelectItem>
             </SelectContent>
           </Select>
+          </div>
         </div>
 
         {/* ─── Main Content: Queue + Detail ─── */}
-        <div className="grid min-h-0 min-w-0 gap-3 md:flex-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div className={cn('grid min-w-0 items-start gap-4', selectedOrder && !useDetailSheet && 'md:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]')}>
           {/* Queue List */}
-          <div aria-busy={loading} className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-card">
+          <div aria-busy={loading} className="order-queue min-w-0 overflow-hidden rounded-lg border bg-card" data-pos={posMode}>
+            <div aria-hidden="true" className="order-columns">
+              <span>Order / customer</span><span>Fulfillment</span><span className="text-right">Total</span><span className="text-right">Next step</span>
+            </div>
             {loadError ? (
               <div role="alert" className="flex flex-col items-center gap-3 px-4 py-12 text-center">
                 <AlertTriangle className="h-8 w-8 text-destructive" />
@@ -955,8 +959,8 @@ export default function Orders() {
                 <Button variant="outline" className="min-h-11" onClick={fetchOrders}><RefreshCw className="h-4 w-4" /> Retry</Button>
               </div>
             ) : loading && orders.length === 0 ? (
-              <div className="flex-1 p-4">
-                <PageLoading label="Loading order queue" rows={2} />
+              <div className="flex-1">
+                <PageLoading label="Loading order queue" variant="order-queue" header={false} rows={6} />
               </div>
             ) : queue.length === 0 ? (
               <div className="flex-1 flex flex-col items-center justify-center py-16 px-4 text-center">
@@ -968,11 +972,11 @@ export default function Orders() {
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
                   {hasSearchOrFilters && <Button variant="outline" className="min-h-11" onClick={clearAllFilters}>Clear filters</Button>}
                   {activeTab !== 'all' && <Button variant="outline" className="min-h-11" onClick={() => setActiveTab('all')}>View all orders</Button>}
-                  {!hasSearchOrFilters && activeTab === 'all' && <Button className="min-h-11" onClick={() => navigate('/demo/orders/new')}><Plus className="h-4 w-4" /> New order</Button>}
+                  {canCreateOrder && !hasSearchOrFilters && activeTab === 'all' && <Button className="min-h-11" onClick={() => navigate('/demo/orders/new')}><Plus className="h-4 w-4" /> New order</Button>}
                 </div>
               </div>
             ) : (
-              <div className="md:min-h-0 md:flex-1 md:overflow-y-auto">
+              <div>
                 <div className="divide-y divide-border">
                   {queue.map(order => {
                     const chCfg = CHANNEL_CONFIG[order.channel] || CHANNEL_CONFIG.in_store;
@@ -988,51 +992,47 @@ export default function Orders() {
                       <article
                         key={order.id}
                         className={cn(
-                          'min-w-0 space-y-3',
-                          posMode ? 'p-4' : 'p-3',
-                          'border-l-[3px]',
+                          'order-row',
                           isSelected
-                            ? 'bg-primary/[0.06] border-l-primary'
-                            : 'hover:bg-muted/50 border-l-transparent',
-                          urgency === 0 && !isSelected && 'border-l-destructive bg-destructive/[0.04]',
-                          urgency === 1 && !isSelected && 'border-l-warning bg-warning/[0.03]',
+                            ? 'bg-primary/[0.04] border-l-primary'
+                            : 'hover:bg-muted/30 border-l-transparent',
                         )}
                       >
-                        {bulkAction && nextAction?.status === bulkAction.status && <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                          <Checkbox aria-label={`Select order ${order.order_number}`} disabled={updatingId !== null} checked={bulkIds.has(order.id)} onCheckedChange={() => toggleBulk(order.id)} />
-                          {t('Select order')}
+                        {bulkAction && nextAction?.status === bulkAction.status && <label className="order-row-check flex h-11 w-11 cursor-pointer items-center justify-center">
+                          <Checkbox aria-label={`Select order ${orderNumber}`} disabled={updatingId !== null} checked={bulkIds.has(order.id)} onCheckedChange={() => toggleBulk(order.id)} />
                         </label>}
-                        <button type="button" aria-label={`View order ${orderNumber}`} aria-pressed={isSelected} onClick={() => selectOrder(order.id)} className="block w-full min-w-0 space-y-2 rounded-md text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4">
-                          <div className="flex items-start justify-between gap-3">
-                            <span className="min-w-0 break-words font-mono text-sm font-semibold">{orderNumber}</span>
-                            <span className="shrink-0 text-base font-semibold tabular-nums">{formatCurrency(Number(order.total))}</span>
-                          </div>
-                          <div className="flex items-center justify-between gap-3 text-sm">
-                            <span className="min-w-0 break-words">{order.customers?.name || 'Walk-in'}</span>
-                            <span className="shrink-0 text-xs text-muted-foreground">{order.items_count} item{order.items_count !== 1 ? 's' : ''}</span>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-2 text-xs">
-                            <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-1', chCfg.color)}><ChIcon className="h-3 w-3" />{chCfg.label}</span>
-                            <span className={cn('rounded-full px-2 py-1', ffCfg?.color || 'bg-muted text-muted-foreground')}>{order.is_voided ? 'Voided' : ffCfg?.label || order.fulfillment_status?.replace(/_/g, ' ') || 'Unfulfilled'}</span>
-                            <span className="text-muted-foreground">{order.payment_type === 'cod' ? 'COD' : 'Prepaid'}</span>
-                            {!order.is_voided && PRE_DISPATCH_STATUSES.includes(order.fulfillment_status) && rtoRisk(order).level === 'high' && <span className="rounded-full bg-destructive/10 px-2 py-1 font-semibold text-destructive">{t('RTO risk')}</span>}
-                          </div>
+                        <button type="button" aria-label={`View order ${orderNumber}`} aria-pressed={isSelected} onClick={() => selectOrder(order.id)} className="order-identity min-w-0 space-y-1 rounded-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4">
+                          <span className="block break-words text-sm font-semibold">{orderNumber}</span>
+                          <span className="block truncate text-sm text-muted-foreground">{order.customers?.name || 'Walk-in'}</span>
+                          <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><ChIcon className="h-3 w-3" />{chCfg.label}<span aria-hidden="true">·</span>{order.items_count} item{order.items_count !== 1 ? 's' : ''}</span>
                         </button>
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.04] pt-2">
-                          <span className={cn('flex items-center gap-1 text-xs', nextAction && urgency <= 1 ? 'font-medium text-destructive' : 'text-muted-foreground')}>
-                            <Clock className="h-3.5 w-3.5" /> {nextAction && order.sla_deadline ? sla.label : timeAgo(order.created_at)}
+                        <div className="order-stage space-y-1.5">
+                          <span className={cn('inline-flex items-center gap-1.5 text-xs font-medium', order.is_voided ? 'text-muted-foreground' : ['delivered', 'fulfilled'].includes(order.fulfillment_status) ? 'text-emerald-700' : 'text-foreground')}>
+                            <span className={cn('h-1.5 w-1.5 rounded-full', order.is_voided ? 'bg-muted-foreground' : ['delivered', 'fulfilled'].includes(order.fulfillment_status) ? 'bg-emerald-600' : nextAction ? 'bg-primary' : 'bg-amber-600')} />
+                            {order.is_voided ? 'Voided' : ffCfg?.label || order.fulfillment_status?.replace(/_/g, ' ') || 'Unfulfilled'}
                           </span>
+                          <span className={cn('flex items-center gap-1 text-xs', nextAction && urgency <= 1 ? 'font-medium text-destructive' : 'text-muted-foreground')}>
+                            {nextAction && urgency <= 1 && <Clock className="h-3 w-3" />} {nextAction && order.sla_deadline ? sla.label : timeAgo(order.created_at)}
+                          </span>
+                          {!order.is_voided && PRE_DISPATCH_STATUSES.includes(order.fulfillment_status) && rtoRisk(order).level === 'high' && <span className="flex items-center gap-1 text-xs text-destructive"><AlertTriangle className="h-3 w-3" />RTO risk</span>}
+                        </div>
+                        <div className="order-amount text-right">
+                          <span className="block text-sm font-semibold tabular-nums">{formatCurrency(Number(order.total))}</span>
+                          <span className="text-xs text-muted-foreground">{order.payment_type === 'cod' ? 'COD' : 'Prepaid'}</span>
+                        </div>
+                        <div className="order-action flex justify-end">
                           {nextAction ? (
                           <Button
                             size="sm"
-                            className={cn('min-h-11 gap-2 px-4 text-xs font-semibold', posMode && 'min-h-12 w-full text-sm')}
+                            variant={posMode ? 'default' : 'outline'}
+                            className={cn('min-h-11 gap-2 px-3 text-xs', posMode && 'min-h-12 w-full text-sm')}
                             disabled={updatingId !== null}
                             onClick={() => updateStatus(order.id, nextAction.status)}
                           >
                             {updatingId === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <nextAction.icon className="h-4 w-4" />}
                             {updatingId === order.id ? t('Updating...') : t(nextAction.label)}
                           </Button>
-                          ) : <Button variant="outline" className="min-h-11 text-xs" onClick={() => selectOrder(order.id)}>View details <ChevronRight className="h-4 w-4" /></Button>}
+                          ) : <Button variant="ghost" className="min-h-11 text-xs" onClick={() => selectOrder(order.id)}>Details <ChevronRight className="h-4 w-4" /></Button>}
                         </div>
                       </article>
                     );
@@ -1043,16 +1043,22 @@ export default function Orders() {
           </div>
 
           {/* Detail Panel (Desktop only) */}
-          {!isMobile && (
-            <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-card">
+          {!useDetailSheet && selectedOrder && (
+            <aside ref={detailPanelRef} aria-label="Selected order" style={{ maxHeight: 'var(--detail-height, calc(100dvh - 26rem))' }} className="sticky top-20 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-card">
+              <div className="flex items-center justify-between border-b px-4 py-1">
+                <h2 className="text-sm font-medium">Order details</h2>
+                <Button size="icon" variant="ghost" className="h-11 w-11" aria-label="Close order details" title="Close order details" onClick={() => setSelectedId(null)}><X className="h-4 w-4" /></Button>
+              </div>
               {renderDetailPanel()}
-            </div>
+            </aside>
           )}
         </div>
 
+        </TabsContent>
+        </Tabs>
         {/* Mobile Detail Sheet */}
-        {isMobile && (
-          <Sheet open={mobileDetailOpen} onOpenChange={open => { setMobileDetailOpen(open); if (!open) setSelectedId(null); }}>
+        {useDetailSheet && (
+          <Sheet open={!!selectedOrder} onOpenChange={open => { if (!open) setSelectedId(null); }}>
             <SheetContent side="bottom" className="flex h-[min(42rem,85dvh)] max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 [&>button]:h-11 [&>button]:w-11">
               <SheetHeader className="shrink-0 border-b px-4 py-4 pr-16 text-left">
                 <SheetTitle className="text-base">Order Details</SheetTitle>

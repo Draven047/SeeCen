@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { PageLoading } from '@/components/ui/page-loading';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useStore } from '@/contexts/StoreContext';
@@ -208,7 +209,7 @@ export default function Shipping() {
           {['active', 'completed'].map(tab => (
             <TabsContent key={tab} value={tab}>
               {loading ? (
-                <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+                <PageLoading variant="table" header={false} label="Loading shipments" className="px-4" />
               ) : (
                 <div className="glass-card overflow-hidden">
                   <Table>

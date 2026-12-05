@@ -9,6 +9,8 @@ import { StoreProvider } from "@/contexts/StoreContext";
 import { AICoachChatBubble } from "./components/ai-coach/AICoachChatBubble";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PageLoading } from "@/components/ui/page-loading";
+import { getLoadingLayout } from "@/lib/loadingLayouts";
+import { DashboardLayout } from "@/components/layout/DashboardLayout";
 
 const queryClient = new QueryClient();
 
@@ -47,10 +49,16 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 type AllowedRole = 'admin' | 'manager' | 'sales' | 'operations' | 'finance' | 'viewer';
 
 function AppLoadingShell({ label = "Preparing your workspace" }: { label?: string }) {
+  const { pathname } = useLocation();
+  const { user, isApproved, loading } = useAuth();
+  const content = <PageLoading label={label} variant={getLoadingLayout(pathname)} />;
+  if (pathname.startsWith('/demo') && user && isApproved && !loading) {
+    return <DashboardLayout>{content}</DashboardLayout>;
+  }
   return (
-    <div className="min-h-screen bg-[#f6f7f3] px-5 py-6 text-foreground">
-      <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-6xl items-center justify-center">
-        <PageLoading label={label} rows={3} />
+    <div className="min-h-screen bg-background px-5 py-6 text-foreground">
+      <div className="mx-auto w-full max-w-6xl">
+        {content}
       </div>
     </div>
   );

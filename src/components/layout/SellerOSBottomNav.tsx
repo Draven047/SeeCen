@@ -38,8 +38,8 @@ export function SellerOSBottomNav() {
   };
 
   return (
-    <nav aria-label="Primary mobile navigation" className="fixed bottom-0 left-0 right-0 z-50 border-t border-black/[0.04] bg-white/95 shadow-[0_-18px_40px_-34px_rgba(15,23,42,0.55)] backdrop-blur-xl md:hidden">
-      <div className="flex h-[64px] items-stretch justify-around px-2 pb-safe">
+    <nav aria-label="Primary mobile navigation" className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-white/95 pb-safe backdrop-blur-xl md:hidden">
+      <div className="flex h-[64px] items-stretch justify-around px-2">
         {navItems.filter((item) => canAccess(role, item.path)).map((item) => {
           const active = isActive(item.path);
           return (
@@ -53,9 +53,9 @@ export function SellerOSBottomNav() {
               <span
                 aria-hidden="true"
                 className={cn(
-                  'flex h-8 w-14 max-w-full shrink-0 items-center justify-center rounded-full',
+                  'flex h-8 w-14 max-w-full shrink-0 items-center justify-center rounded-md',
                   active
-                    ? 'bg-[#563ed5] text-white'
+                    ? 'bg-[#eeeafa] text-[#4c35c5]'
                     : 'text-[#727780] group-hover:bg-[#f0f1f3] group-hover:text-[#17191c]'
                 )}
               >

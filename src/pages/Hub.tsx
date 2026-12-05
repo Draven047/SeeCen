@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Activity, ArrowRight, ArrowUpRight, BarChart3, Bot, Boxes, CheckCircle2, Clock3, IndianRupee, Package, Plus, RefreshCw, ShoppingBag, ShoppingCart, Users, Truck, RotateCcw, Target, Globe, MoreHorizontal, Settings, TrendingUp, MessageSquareWarning } from 'lucide-react';
 import { SellerOSLayout } from '@/components/layout/SellerOSLayout';
 import { Button } from '@/components/ui/button';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { brand, formatCurrency as money } from '@/config/brand';
 import { useAuth } from '@/contexts/AuthContext';
@@ -169,27 +170,25 @@ export default function Hub() {
 
   return (
     <SellerOSLayout>
-      <div className="mx-auto max-w-[1440px] space-y-5 pb-24 text-[#191b1f] md:space-y-6">
-        <header className="flex items-center justify-between gap-3">
+      <div className="mx-auto max-w-[1440px] space-y-5 pb-12 text-foreground md:space-y-6">
+        <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm text-muted-foreground">{t(greeting)}</p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-normal sm:text-3xl">{t('Store overview')}</h1>
+            <p className="mb-1 text-xs text-muted-foreground">{t(greeting)}</p>
+            <h1 className="text-2xl font-semibold">{t('Store overview')}</h1>
             <p className="mt-1 break-words text-xs text-muted-foreground">{currentStore?.name || 'Hub'} · {new Date().toLocaleDateString(brand.locale, { weekday: 'short', day: 'numeric', month: 'short' })}</p>
           </div>
           {canCreateOrder && <Button asChild className="min-h-11 shrink-0 gap-2 bg-[#17191c] hover:bg-[#303238] hover:translate-y-0"><Link to="/demo/orders/new"><Plus className="h-4 w-4" /> {t('New order')}</Link></Button>}
         </header>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="group" aria-label="Reporting period" className="grid flex-1 grid-cols-4 rounded-full border border-black/[0.05] bg-white p-1 sm:max-w-sm">
-            {periods.map(item => <button key={item.value} type="button" aria-pressed={period === item.value} onClick={() => setPeriod(item.value)} className={cn('min-h-11 whitespace-nowrap rounded-full px-1 text-xs font-semibold sm:px-2 sm:text-sm', focus, period === item.value ? 'bg-[#563ed5] text-white' : 'text-[#6c727b] hover:bg-[#f0f1f3]')}>{t(item.label)}</button>)}
-          </div>
+          <SegmentedControl<HubPeriod> label="Reporting period" value={period} onValueChange={setPeriod} options={periods.map(item => ({ ...item, label: t(item.label) }))} className="flex-1 sm:max-w-sm" />
           <Button variant="outline" size="icon" aria-label="Refresh Hub" title="Refresh Hub" className="h-11 w-11 shrink-0" disabled={pending || !storeId} onClick={() => setRefresh(value => value + 1)}><RefreshCw className={cn('h-4 w-4', pending && 'animate-spin')} /></Button>
         </div>
 
         {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><p>{error}</p><Button variant="outline" className="min-h-11" onClick={() => setRefresh(value => value + 1)}>{t("Try again")}</Button></div>}
         {!storeId && !storesLoading && <div role="status" className={panel}><p className="font-semibold">No store selected</p><p className="mt-1 text-sm text-muted-foreground">Select a store from the store menu to view its activity.</p></div>}
 
-        <section aria-label="Store metrics" aria-busy={pending} className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <section aria-label="Store metrics" aria-busy={pending} className="grid grid-cols-2 divide-x divide-border border-y border-border bg-white xl:grid-cols-4">
           <Metric label="Order value" value={money(metrics.total)} helper={`${t(selectedPeriod)} · before refunds`} icon={IndianRupee} unavailable={unavailable} loading={pending} accent />
           <Metric label="Orders placed" value={String(metrics.count)} helper={t(selectedPeriod)} icon={ShoppingCart} unavailable={unavailable} loading={pending} />
           <Metric label="Open orders" value={String(metrics.openOrders.length)} helper="Across all dates" icon={Activity} unavailable={unavailable} loading={pending} />
@@ -198,12 +197,12 @@ export default function Hub() {
 
         {ready && !pending && revenueDelta !== null && <p className={cn('text-xs font-medium', revenueDelta >= 0 ? 'text-emerald-700' : 'text-red-700')}>{revenueDelta >= 0 ? '+' : ''}{revenueDelta.toFixed(1)}% {t('vs previous period')}</p>}
 
-        <nav aria-label="Hub shortcuts" className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+        <nav aria-label="Hub shortcuts" className="hidden flex-wrap gap-2 sm:flex">
           {visibleActions.map(action => <Link key={action.path} to={action.path} className={cn('flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-lg border border-black/[0.05] bg-white px-2 py-2 text-xs font-semibold hover:bg-[#eceef2] sm:px-4 sm:text-sm', focus)}><action.icon className="h-4 w-4 shrink-0 text-[#563ed5]" /><span className="break-words">{t(action.label)}</span></Link>)}
           <Popover><PopoverTrigger asChild><Button variant="outline" className="min-h-12 gap-2 rounded-lg bg-white px-2 text-xs sm:px-4 sm:text-sm"><MoreHorizontal className="h-4 w-4" />{t('More controls')}</Button></PopoverTrigger><PopoverContent align="end" className="w-56 p-2">{moreActions.filter(action => action.roles.includes(role || '')).map(action => <Link key={action.path} to={action.path} className={cn('flex min-h-11 items-center gap-3 rounded-md px-3 text-sm hover:bg-muted', focus)}><action.icon className="h-4 w-4" />{t(action.label)}</Link>)}</PopoverContent></Popover>
         </nav>
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
           <section aria-labelledby="attention-title" className={cn(panel, 'lg:order-2')}>
             <SectionTitle id="attention-title" title="Needs attention" icon={Clock3} />
             <p className="mt-1 text-xs text-muted-foreground">{t("Open work across all dates")}</p>
@@ -228,21 +227,20 @@ export default function Hub() {
           <section aria-labelledby="trend-title" className={cn(panel, 'lg:order-1')}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <SectionTitle id="trend-title" title="Sales activity" icon={BarChart3} />
-              <div role="group" aria-label="Chart metric" className="flex rounded-full bg-[#f4f5f6] p-1">
-                {(['value', 'orders', 'customers'] as const).map(metric => <button key={metric} aria-pressed={chartMetric === metric} onClick={() => setChartMetric(metric)} className={cn('min-h-11 rounded-full px-3 text-xs font-semibold', focus, chartMetric === metric ? 'bg-[#17191c] text-white' : 'text-muted-foreground hover:bg-[#e8eaee]')}>{t(metric === 'value' ? 'Order value' : metric === 'orders' ? 'Orders' : 'Customers')}</button>)}
-              </div>
+              <SegmentedControl<'value' | 'orders' | 'customers'> label="Chart metric" value={chartMetric} onValueChange={setChartMetric} options={[{ value: 'value', label: t('Value') }, { value: 'orders', label: t('Orders') }, { value: 'customers', label: t('Customers') }]} />
             </div>
             <div className="mt-4 flex items-baseline gap-3"><p className="break-all text-3xl font-semibold tabular-nums">{unavailable ? '-' : chartMetric === 'value' ? money(metrics.total) : chartMetric === 'orders' ? metrics.count : metrics.customers}</p><span className="text-xs text-muted-foreground">{t(selectedPeriod)}</span></div>
             <div className="mt-4 h-[220px] min-w-0 sm:h-[250px]">
               {pending ? <div role="status" aria-label="Loading sales activity" className="h-full rounded-lg animate-shimmer" /> : !ready ? <Unavailable /> : metrics.count === 0 ? <div className="flex h-full flex-col items-center justify-center border-y border-dashed text-center"><BarChart3 className="h-8 w-8 text-[#969ca5]" /><p className="mt-3 text-sm font-semibold">{t("No orders in this period")}</p><p className="mt-1 text-xs text-muted-foreground">{data.orders[0] ? `Most recent order: ${orderDate(data.orders[0].created_at)}` : 'Sales activity will appear after your first order.'}</p>{period !== 'all' && data.orders.length > 0 && <Button variant="ghost" className="mt-2 min-h-11 text-[#563ed5]" onClick={() => setPeriod('all')}>{t("View all time")} <ArrowRight className="h-4 w-4" /></Button>}</div> :
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={metrics.trend} accessibilityLayer margin={{ top: 10, right: 8, left: -8, bottom: 0 }}>
-                    <CartesianGrid vertical={false} stroke="#eceef1" strokeDasharray="3 5" />
+                  <AreaChart data={metrics.trend} accessibilityLayer margin={{ top: 10, right: 8, left: -8, bottom: 0 }}>
+                    <defs><linearGradient id="hub-sales-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#563ed5" stopOpacity={0.15} /><stop offset="100%" stopColor="#563ed5" stopOpacity={0.01} /></linearGradient></defs>
+                    <CartesianGrid vertical={false} stroke="#eceef1" />
                     <XAxis dataKey="label" tickLine={false} axisLine={false} minTickGap={24} tick={{ fontSize: 11, fill: '#747b85' }} dy={8} />
                     <YAxis tickLine={false} axisLine={false} width={52} allowDecimals={false} tickFormatter={compact} tick={{ fontSize: 11, fill: '#747b85' }} />
                     <Tooltip cursor={{ fill: '#f1effc' }} labelFormatter={(_, payload) => payload[0]?.payload.fullLabel || ''} formatter={(value: number) => [chartMetric === 'value' ? money(value) : value, t(chartMetric === 'value' ? 'Order value' : chartMetric === 'orders' ? 'Orders' : 'Customers')]} contentStyle={{ border: '1px solid #eceef1', borderRadius: 8, fontSize: 12 }} />
-                    <Bar dataKey={chartMetric} fill="#563ed5" radius={[6, 6, 0, 0]} maxBarSize={36} isAnimationActive={false} />
-                  </BarChart>
+                    <Area type="monotone" dataKey={chartMetric} stroke="#563ed5" strokeWidth={2.5} fill="url(#hub-sales-fill)" activeDot={{ r: 5, strokeWidth: 3, stroke: '#fff' }} isAnimationActive={false} />
+                  </AreaChart>
                 </ResponsiveContainer>}
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3"><p className="text-xs text-muted-foreground">{t("Voided, cancelled and declined orders excluded.")}</p>{canAnalytics && <Link to="/demo/analytics" className={cn('inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-[#563ed5]', focus)}>{t("Analytics")} <ArrowUpRight className="h-4 w-4" /></Link>}</div>
@@ -312,9 +310,9 @@ export default function Hub() {
 
 function Metric({ label, value, helper, icon: Icon, loading, unavailable, accent }: { label: string; value: string; helper: string; icon: React.ElementType; loading: boolean; unavailable: boolean; accent?: boolean }) {
   const { t } = useTranslation();
-  return <div className={cn('min-w-0 rounded-lg border p-3 sm:p-4', accent ? 'border-[#ded8fa] bg-[#f1effc]' : 'border-black/[0.06] bg-white')}>
+  return <div className="min-w-0 px-3 py-4 sm:px-5 sm:py-5">
     <div className="flex items-center gap-2 text-xs font-medium text-[#646b76]"><Icon className={cn('h-4 w-4 shrink-0', accent && 'text-[#563ed5]')} /><span>{t(label)}</span></div>
-    {loading ? <div className="mt-2 h-8 max-w-32 rounded-md animate-shimmer" /> : <p className="mt-2 break-all text-2xl font-semibold leading-tight tabular-nums sm:text-3xl">{unavailable ? '-' : value}</p>}
+    {loading ? <div className="mt-3 h-8 max-w-32 rounded-md animate-shimmer" /> : <p className={cn('mt-3 break-all text-2xl font-semibold leading-tight tabular-nums sm:text-3xl', accent && 'text-primary')}>{unavailable ? '-' : value}</p>}
     <p className="mt-1 text-[11px] text-[#747b85]">{helper}</p>
   </div>;
 }

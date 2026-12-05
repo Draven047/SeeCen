@@ -2,7 +2,7 @@ import { Plus, ScanBarcode, X, Loader2, Keyboard } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
@@ -73,7 +73,7 @@ function storeFabPosition(position: FabPosition) {
   }
 }
 
-export function NewOrderFAB() {
+export function NewOrderFAB({ inlineScanner = false }: { inlineScanner?: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [showScanner, setShowScanner] = useState(false);
@@ -223,7 +223,7 @@ export function NewOrderFAB() {
   return (
     <>
       {/* FAB group */}
-      <div
+      {inlineScanner ? <Button variant="ghost" className="h-11 gap-2 text-xs" onClick={() => setShowScanner(true)}><ScanBarcode className="h-4 w-4" />Scan</Button> : <div
         ref={fabRef}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -306,7 +306,7 @@ export function NewOrderFAB() {
             <span>Order</span>
           </button>
         )}
-      </div>
+      </div>}
 
       {/* Scanner Dialog */}
       <Dialog
@@ -329,6 +329,7 @@ export function NewOrderFAB() {
               <ScanBarcode className="h-5 w-5" />
               Scan Product Barcode
             </DialogTitle>
+            <DialogDescription>Scan a product barcode or enter it manually to start an order.</DialogDescription>
           </DialogHeader>
           <ScannerView
             show={showScanner}

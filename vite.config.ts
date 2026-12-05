@@ -47,10 +47,10 @@ export default defineConfig(() => ({
         runtimeCaching: [
           {
             urlPattern: ({ url, sameOrigin }) =>
-              sameOrigin && /^\/landing\/v3\/.*\.png$/.test(url.pathname),
+              sameOrigin && /^\/landing\/v4\/.*\.png$/.test(url.pathname),
             handler: "CacheFirst",
             options: {
-              cacheName: "seecen-landing-v3",
+              cacheName: "seecen-landing-v4",
               expiration: { maxEntries: 12, maxAgeSeconds: 30 * 24 * 60 * 60 },
               cacheableResponse: { statuses: [200] },
             },

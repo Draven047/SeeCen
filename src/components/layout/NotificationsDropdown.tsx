@@ -257,7 +257,7 @@ export function NotificationsDropdown() {
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 overflow-hidden rounded-[28px] border-black/[0.06] bg-white p-0 shadow-[0_24px_70px_-36px_rgba(15,23,42,0.45)]" align="end">
+      <PopoverContent className="w-80 overflow-hidden rounded-lg border-black/[0.06] bg-white p-0 shadow-[0_24px_70px_-36px_rgba(15,23,42,0.45)]" align="end">
         <div className="flex items-center justify-between border-b border-black/[0.06] p-4">
           <h3 className="font-bold text-[#17191c]">{t('Notifications')}</h3>
           {unreadCount > 0 && (

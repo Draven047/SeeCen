@@ -10,27 +10,30 @@ import { NewOrderFAB } from './NewOrderFAB';
 import { SidebarProvider, useSidebar } from '@/contexts/SidebarContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
+import { useLocation } from 'react-router-dom';
 
 function SellerOSContent({ children }: { children: ReactNode }) {
   const { collapsed } = useSidebar();
   const isMobile = useIsMobile();
+  const { pathname } = useLocation();
 
   return (
-    <div className="min-h-screen bg-[#f6f7f3]">
+    <div className="workspace min-h-screen bg-background">
+      <a href="#workspace-main" className="sr-only fixed left-4 top-3 z-[100] rounded-md bg-foreground px-4 py-3 text-sm text-background focus:not-sr-only">Skip to content</a>
       {/* Desktop sidebar */}
       {!isMobile && <SellerOSSidebar />}
 
       <div className={cn(
-        'min-h-screen flex flex-col transition-all duration-200',
+        'min-h-screen min-w-0 flex flex-col',
         isMobile ? 'ml-0' : collapsed ? 'ml-[76px]' : 'ml-60'
       )}>
         <SellerOSHeader />
         <WarningBannerSystem />
-        <main className={cn(
-          'flex-1 overflow-auto',
-          isMobile ? 'px-3 pt-3 pb-[76px]' : 'px-6 py-5 xl:px-8'
+        <main id="workspace-main" tabIndex={-1} className={cn(
+          'workspace-main min-w-0 flex-1 outline-none',
+          isMobile ? 'px-4 pt-5 pb-[calc(88px+env(safe-area-inset-bottom))]' : 'px-7 py-7 xl:px-9'
         )}>
-          <PageTransition>{children}</PageTransition>
+          <div className="workspace-content"><PageTransition>{children}</PageTransition></div>
         </main>
       </div>
 
@@ -39,7 +42,7 @@ function SellerOSContent({ children }: { children: ReactNode }) {
 
       {/* Mock order popup for testing */}
       <IncomingOrderAlert />
-      <NewOrderFAB />
+      {pathname.replace(/\/$/, '') !== '/demo/orders' && <NewOrderFAB />}
       <KeyboardShortcutsDialog />
     </div>
   );

@@ -61,7 +61,7 @@ export function DemoModeControl({ compact = false }: { compact?: boolean }) {
         </p>
 
         <div className="mt-3">
-          <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#9aa0a8]">{t('Language')}</p>
+          <p className="text-[10px] font-black uppercase tracking-normal text-[#9aa0a8]">{t('Language')}</p>
           <div className="mt-1.5 grid grid-cols-3 gap-1">
             {LANGUAGE_OPTIONS.map((lang) => (
               <button

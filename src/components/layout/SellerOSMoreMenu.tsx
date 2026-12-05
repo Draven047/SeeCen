@@ -82,13 +82,13 @@ export function SellerOSMoreMenu({ onClose }: { onClose: () => void }) {
   const { role } = useAuth();
 
   const isActive = (path: string) => {
-    if (path === '/demo/orders') return location.pathname === '/demo/orders';
+    if (path === '/demo/admin' || path === '/demo/dashboard') return location.pathname === path;
     return location.pathname === path || location.pathname.startsWith(path + '/');
   };
 
   return (
-    <div className="flex max-h-[520px] flex-col bg-[#f6f7f3]">
-      <div className="border-b border-black/[0.04] bg-white p-4">
+    <div className="flex max-h-[min(520px,calc(100dvh-6rem))] flex-col bg-background">
+      <div className="border-b border-border bg-white p-4 pr-14">
         <StoreSwitcher collapsed={false} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto py-3">
@@ -97,18 +97,20 @@ export function SellerOSMoreMenu({ onClose }: { onClose: () => void }) {
           if (visible.length === 0) return null;
           return (
             <div key={group.label} className="mb-2 px-3">
-              <p className="px-3 pb-2 pt-3 text-[11px] font-bold uppercase tracking-[0.18em] text-[#a1a7b0]">
+              <p className="px-3 pb-2 pt-3 text-[11px] font-medium text-muted-foreground">
                 {group.label}
               </p>
               {visible.map((navItem) => (
                 <NavLink
                   key={navItem.path}
                   to={navItem.path}
+                  end={navItem.path === '/demo/admin' || navItem.path === '/demo/dashboard'}
                   onClick={onClose}
                   className={cn(
-                    'mb-1 flex min-h-[46px] items-center gap-3 rounded-[18px] px-3 text-sm font-bold transition-colors',
-                    'text-[#69707a] hover:bg-white hover:text-[#17191c]',
-                    isActive(navItem.path) && 'bg-[#563ed5] text-white hover:bg-[#563ed5]',
+                    'mb-1 flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors',
+                    isActive(navItem.path)
+                      ? 'bg-primary/10 text-primary hover:bg-primary/10'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                   )}
                 >
                   <navItem.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} />

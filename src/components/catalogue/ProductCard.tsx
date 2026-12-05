@@ -1,6 +1,8 @@
-import { Package, Eye, Edit, Trash2, Layers } from 'lucide-react';
+import { Package, ArrowUpRight, Edit, Trash2, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useState } from 'react';
 
 export interface Product {
   id: string;
@@ -33,7 +35,7 @@ export interface ProductVariant {
 interface ProductCardProps {
   product: Product;
   variantCount: number;
-  totalStock: number;
+  totalStock?: number;
   canManage: boolean;
   onView: () => void;
   onEdit: () => void;
@@ -51,7 +53,8 @@ export function ProductCard({
   onDelete,
   formatCurrency
 }: ProductCardProps) {
-  const stockStatus = totalStock === 0 ? 'out' : totalStock < 10 ? 'low' : 'ok';
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  const stockStatus = totalStock === 0 ? 'out' : totalStock !== undefined && totalStock < 10 ? 'low' : 'ok';
   const stockConfig = {
     ok: { label: 'In Stock', className: 'bg-green-500 text-white' },
     low: { label: 'Low Stock', className: 'bg-amber-500 text-white' },
@@ -61,35 +64,26 @@ export function ProductCard({
   const imageUrl = product.image_urls?.[0];
 
   return (
-    <div className="bg-card rounded-xl border border-border overflow-hidden hover:shadow-lg transition-all duration-300 group">
+    <article className="overflow-hidden rounded-lg border border-border bg-card">
       {/* Image */}
-      <div className="relative h-44 bg-muted flex items-center justify-center">
-        <Badge className={`absolute top-3 right-3 ${status.className}`}>{status.label}</Badge>
-        {product.brand && (
-          <Badge variant="outline" className="absolute top-3 left-3 bg-card/90 backdrop-blur-sm">
-            {product.brand}
-          </Badge>
-        )}
-        {imageUrl ? (
-          <img src={imageUrl} alt={product.name} className="w-full h-full object-cover" />
+      <button type="button" onClick={onView} aria-label={`View ${product.name}`} className="relative flex aspect-[4/3] w-full items-center justify-center bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary">
+        {imageUrl && failedImage !== imageUrl ? (
+          <img src={imageUrl} alt={product.name} loading="lazy" onError={() => setFailedImage(imageUrl)} className="h-full w-full object-cover" />
         ) : (
-          <Package className="w-16 h-16 text-muted-foreground/30" />
+          <div className="flex flex-col items-center gap-2 text-muted-foreground"><Package aria-hidden="true" className="h-10 w-10 opacity-40" /><span className="text-xs">No image available</span></div>
         )}
-      </div>
+      </button>
 
       {/* Content */}
       <div className="p-4 space-y-3">
         <div>
-          <h3 className="font-bold text-lg leading-tight truncate">{product.name}</h3>
-          <p className="text-muted-foreground text-sm">{product.category}</p>
+          <p className="mb-1 text-xs text-muted-foreground">{[product.brand, product.category].filter(Boolean).join(' · ')}</p>
+          <h3 className="text-sm font-semibold leading-5">{product.name}</h3>
         </div>
 
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <Layers className="w-4 h-4" />
-            <span>{variantCount} variant{variantCount !== 1 ? 's' : ''}</span>
-          </div>
-          <span className="text-xl font-bold text-primary">{formatCurrency(product.base_price)}</span>
+          <span className="text-base font-semibold tabular-nums">{formatCurrency(product.base_price)}</span>
+          <span className="text-xs text-muted-foreground">{variantCount} variant{variantCount !== 1 ? 's' : ''}</span>
         </div>
 
         {product.mrp && product.mrp > product.base_price && (
@@ -98,28 +92,26 @@ export function ProductCard({
           </p>
         )}
 
-        <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-muted/50 border border-border">
-          <span className="text-sm text-muted-foreground">Total Stock:</span>
-          <span className="text-sm font-medium">{totalStock} units</span>
-        </div>
+        {totalStock !== undefined && <div className="flex items-center justify-between text-xs"><Badge className={`rounded-sm ${status.className}`}>{status.label}</Badge><span>{totalStock} units</span></div>}
 
         {/* Actions */}
-        <div className="flex items-center gap-2 pt-1">
-          <Button variant="outline" size="sm" className="flex-1" onClick={onView}>
-            <Eye className="w-4 h-4 mr-1" /> View
+        <div className="flex items-center gap-1 border-t pt-2">
+          <Button variant="ghost" size="sm" className="h-11 flex-1 justify-start px-0" onClick={onView}>
+            View product <ArrowUpRight className="h-4 w-4" />
           </Button>
           {canManage && (
             <>
-              <Button variant="outline" size="icon" className="h-9 w-9" onClick={onEdit} aria-label={`Edit ${product.name}`}>
+              <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" title="Edit product" onClick={onEdit} aria-label={`Edit ${product.name}`}>
                 <Edit className="w-4 h-4" />
               </Button>
-              <Button variant="outline" size="icon" className="h-9 w-9 border-destructive/50 text-destructive hover:bg-destructive hover:text-destructive-foreground" onClick={onDelete} aria-label={`Delete ${product.name}`}>
-                <Trash2 className="w-4 h-4" />
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`More actions for ${product.name}`} title="More actions"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end"><DropdownMenuItem onSelect={onDelete} className="gap-2 text-destructive focus:text-destructive"><Trash2 className="h-4 w-4" />Delete product</DropdownMenuItem></DropdownMenuContent>
+              </DropdownMenu>
             </>
           )}
         </div>
       </div>
-    </div>
+    </article>
   );
 }

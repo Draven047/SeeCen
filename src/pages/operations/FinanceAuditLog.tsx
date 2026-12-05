@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { TableRowsLoading } from '@/components/ui/page-loading';
 import { supabase } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -231,11 +232,7 @@ export default function FinanceAuditLog() {
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="text-center py-8">
-                    <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-                  </TableCell>
-                </TableRow>
+                <TableRowsLoading columns={7} label="Loading finance audit log" />
               ) : filtered.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">

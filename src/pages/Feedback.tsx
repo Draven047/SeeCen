@@ -77,9 +77,9 @@ export default function Feedback() {
   return (
     <SellerOSLayout>
       <div className="mx-auto max-w-5xl space-y-5 animate-fade-in">
-        <div className="rounded-[28px] border border-black/[0.04] bg-white p-6 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.55)]">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-muted-foreground">Customer recovery</p>
-          <h1 className="mt-1 text-4xl font-semibold tracking-[-0.05em] text-[#17191c]">Feedback</h1>
+        <div className="page-heading">
+          <p className="text-xs font-bold uppercase tracking-normal text-muted-foreground">Customer recovery</p>
+          <h1 className="mt-1 text-4xl font-semibold tracking-normal text-[#17191c]">Feedback</h1>
           <p className="mt-2 text-sm text-muted-foreground">Returns, complaints, and reviews in one operating queue.</p>
         </div>
 
@@ -124,7 +124,7 @@ export default function Feedback() {
             </div>
 
             {loading ? (
-              <PageLoading label="Loading feedback" rows={2} />
+              <PageLoading label="Loading feedback" variant="feedback" header={false} rows={3} />
             ) : returns.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">

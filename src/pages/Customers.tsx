@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { PageLoading } from '@/components/ui/page-loading';
 import { supabase } from '@/integrations/supabase/client';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
@@ -753,12 +754,12 @@ export default function Customers() {
     <DashboardLayout>
       <div className="space-y-6 animate-fade-in">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="page-heading flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
             <h1 className="text-display">{t('Customer Management')}</h1>
             <p className="text-muted-foreground text-sm mt-1">Manage your customer relationships and data</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" onClick={fetchCustomers} className="btn-outline-primary">
               <RefreshCw className="w-4 h-4 mr-2" />
               Refresh
@@ -934,8 +935,8 @@ export default function Customers() {
         {/* Admin Bulk Actions */}
         {isAdmin && (
           <div className="glass-card p-4 border-l-4 border-l-destructive">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-destructive" />
                 <span className="font-semibold text-destructive">Admin Actions</span>
                 {selectedCustomers.size > 0 && (
@@ -944,7 +945,7 @@ export default function Customers() {
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button 
                   variant="outline" 
                   size="sm"
@@ -988,9 +989,7 @@ export default function Customers() {
             )}
           </div>
           {loading ? (
-            <div className="p-12 text-center">
-              <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-            </div>
+            <PageLoading variant="inventory-rows" header={false} label="Loading customers" className="px-4" />
           ) : filtered.length === 0 ? (
             <div className="p-12 text-center text-muted-foreground">
               No customers found

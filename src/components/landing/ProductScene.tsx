@@ -194,10 +194,13 @@ export default function ProductScene() {
         const viewHeight = 2 * Math.tan(THREE.MathUtils.degToRad(18)) * 12;
         const viewWidth = (viewHeight * rect.width) / rect.height;
         const aspect = mobile ? 390 / 844 : 1422 / 800;
-        const planeHeight = Math.min(
-          mobile ? 7.05 : 6.75,
-          (viewWidth * (hero ? 0.66 : 0.94)) / aspect,
-        );
+        const planeHeight =
+          mobile && hero
+            ? (viewWidth * 0.9) / aspect
+            : Math.min(
+                mobile ? 7.05 : 6.75,
+                (viewWidth * (hero ? 0.66 : 0.94)) / aspect,
+              );
         panels.forEach(({ group, material, frameMaterial }, index) => {
           const texture = textures.get(urls[index]);
           const delta = index - current.position;
@@ -223,7 +226,9 @@ export default function ProductScene() {
           if (hero) {
             group.position.set(
               delta * planeHeight * aspect * 0.77 * fan,
-              -Math.abs(delta) * 0.22 - current.heroProgress * 0.3,
+              mobile
+                ? (viewHeight - planeHeight) / 2 + planeHeight * 0.128 - 0.15
+                : -Math.abs(delta) * 0.22 - current.heroProgress * 0.3,
               -Math.abs(delta) * (2 + current.heroProgress * 2),
             );
             group.rotation.set(

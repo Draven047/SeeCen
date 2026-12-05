@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { INDIAN_STATES } from '@/lib/indianStates';
 import { useFinanceAudit } from '@/hooks/useFinanceAudit';
+import { PageLoading } from '@/components/ui/page-loading';
 
 interface Store {
   id: string;
@@ -327,7 +328,7 @@ export default function FinanceSettings() {
   };
 
   if (loading) {
-    return <div className="flex items-center justify-center py-12"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;
+    return <PageLoading variant="form" header={false} label="Loading finance settings" />;
   }
 
   return (
