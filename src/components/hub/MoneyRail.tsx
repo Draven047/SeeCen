@@ -39,11 +39,11 @@ export function MoneyRail({ outstanding, buckets, payoutsDue, payoutCount, dispu
               <span key={bucket.key} className={cn('h-full rounded-full', BUCKET_TONE[bucket.key])} style={{ width: `${Math.max(4, buckets[bucket.key] / total * 100)}%` }} />
             ))}
           </div>
-          <dl className="mt-4 grid grid-cols-3 gap-2">
+          <dl className="mt-4 space-y-2">
             {AGE_BUCKETS.map(bucket => (
-              <div key={bucket.key} className="min-w-0 rounded-xl bg-white/[0.06] px-2.5 py-2">
-                <dt className="flex items-center gap-1.5 text-[11px] text-white/55"><span aria-hidden="true" className={cn('h-1.5 w-1.5 rounded-full', BUCKET_TONE[bucket.key])} />{bucket.label}</dt>
-                <dd className={cn('num mt-1 truncate text-[13px] font-semibold', buckets[bucket.key] > 0 ? 'text-white' : 'text-white/35')}>{formatCurrency(buckets[bucket.key])}</dd>
+              <div key={bucket.key} className="flex items-center justify-between gap-3 text-[13px]">
+                <dt className="flex items-center gap-2 text-white/60"><span aria-hidden="true" className={cn('h-2 w-2 rounded-full', BUCKET_TONE[bucket.key])} />{bucket.label}</dt>
+                <dd className={cn('num font-semibold', buckets[bucket.key] > 0 ? 'text-white' : 'text-white/35')}>{formatCurrency(buckets[bucket.key])}</dd>
               </div>
             ))}
           </dl>

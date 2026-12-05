@@ -156,15 +156,15 @@ export default function Hub() {
 
         {!noStore && !error && (
           <>
-            <div className="grid items-start gap-4 lg:grid-cols-12 lg:gap-5">
+            <div className="grid items-start gap-4 xl:grid-cols-12 xl:gap-5">
               <TodayQueue
-                className="lg:col-span-8"
+                className="xl:col-span-8"
                 tasks={tasks}
                 onAction={task => run(task)}
                 messageHref={ndrMessageLink}
                 footnote={onTrack > 0 ? `${onTrack} more order${onTrack === 1 ? ' is' : 's are'} on schedule` : null}
               />
-              <div className="grid gap-4 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1 lg:gap-5">
+              <div className="grid gap-4 sm:grid-cols-2 xl:col-span-4 xl:grid-cols-1 xl:gap-5">
                 {canMoney && <MoneyRail outstanding={cash.outstanding} buckets={cash.buckets} payoutsDue={payouts.amount} payoutCount={payouts.count} disputes={disputes} />}
                 <Health rows={health} />
               </div>
@@ -187,8 +187,8 @@ export default function Hub() {
 
                 <Pulse items={pulse} selected={metric} onSelect={setMetric} comparison={COMPARISON[period]} />
 
-                <div className="mt-4 grid items-stretch gap-4 lg:mt-5 lg:grid-cols-12 lg:gap-5">
-                  <section aria-labelledby="hub-chart" className="surface min-w-0 p-5 lg:col-span-8">
+                <div className="mt-4 grid items-stretch gap-4 lg:mt-5 xl:grid-cols-12 xl:gap-5">
+                  <section aria-labelledby="hub-chart" className="surface min-w-0 p-5 xl:col-span-8">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <h3 id="hub-chart" className="text-[13px] font-medium text-muted-foreground">{METRIC_TITLE[metric]} over time</h3>
@@ -206,7 +206,7 @@ export default function Hub() {
                       </div>
                     ) : <div className="mt-4"><SalesChart series={comparison.series} metric={metric} comparison={COMPARISON[period]} /></div>}
                   </section>
-                  <ChannelMix className="lg:col-span-4" rows={channels} labelFor={channelLabel} />
+                  <ChannelMix className="xl:col-span-4" rows={channels} labelFor={channelLabel} />
                 </div>
 
                 <TopProducts className="mt-4 lg:mt-5" rows={products} />

@@ -14,12 +14,12 @@ export function HubSkeleton() {
         <div className="sk h-3.5 w-48" />
         <div className="mt-4 space-y-2.5"><div className="sk h-7 w-[min(560px,90%)]" /><div className="sk h-7 w-[min(420px,70%)]" /></div>
       </div>
-      <div className="grid items-start gap-5 lg:grid-cols-12">
-        <div className="overflow-hidden surface lg:col-span-8">
+      <div className="grid items-start gap-5 xl:grid-cols-12">
+        <div className="overflow-hidden surface xl:col-span-8">
           <div className="border-b border-border px-5 py-4"><div className="sk h-4 w-16" /><div className="sk mt-2 h-3 w-56" /></div>
           <div className="divide-y divide-border">{[0, 1, 2, 3, 4, 5].map(row)}</div>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1">
+        <div className="grid gap-5 sm:grid-cols-2 xl:col-span-4 xl:grid-cols-1">
           <div className="surface p-5"><div className="sk h-4 w-12" /><div className="sk mt-5 h-3 w-28" /><div className="sk mt-2 h-7 w-32" /><div className="sk mt-5 h-1.5 w-full" /><div className="mt-4 space-y-2.5"><div className="sk h-3 w-full" /><div className="sk h-3 w-full" /><div className="sk h-3 w-full" /></div></div>
           <div className="surface p-5"><div className="sk h-4 w-24" /><div className="mt-5 space-y-5"><div className="sk h-3.5 w-full" /><div className="sk h-3.5 w-full" /><div className="sk h-3.5 w-full" /></div></div>
         </div>
