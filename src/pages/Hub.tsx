@@ -12,6 +12,8 @@ import { Pulse, type PulseItem } from '@/components/hub/Pulse';
 import { SalesChart } from '@/components/hub/SalesChart';
 import { ChannelMix, TopProducts, type TopProduct } from '@/components/hub/Breakdowns';
 import { HubSkeleton } from '@/components/hub/HubSkeleton';
+import { MobileHub } from '@/components/hub/mobile/MobileHub';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { brand, formatCurrency } from '@/config/brand';
 import { can } from '@/config/navigation';
 import { useAuth } from '@/contexts/AuthContext';
@@ -26,6 +28,7 @@ import { channelRows, periodComparison, productRows, returnToOriginRate, type Pu
 import { getHubOperations, type HubOrder, type HubPeriod } from '@/lib/hubMetrics';
 import { isAwaitingDispatch } from '@/lib/workQueue';
 import { cn } from '@/lib/utils';
+import { InView, Rise, Stagger } from '@/components/motion/primitives';
 
 const PERIODS: { value: HubPeriod; label: string }[] = [
   { value: 'today', label: 'Today' }, { value: '7d', label: '7 days' },
@@ -45,6 +48,7 @@ export default function Hub() {
   const { run, ndrMessageLink } = useTaskActions();
   const [period, setPeriod] = useState<HubPeriod>('7d');
   const [metric, setMetric] = useState<PulseMetric>('value');
+  const isMobile = useIsMobile();
 
   const canMoney = can(role, '/demo/finance');
   const canInsights = can(role, '/demo/analytics') || canMoney;
@@ -138,10 +142,28 @@ export default function Hub() {
 
   if (loading) return <SellerOSLayout><HubSkeleton /></SellerOSLayout>;
 
+  const updated = now.toLocaleTimeString(brand.locale, { hour: 'numeric', minute: '2-digit' });
+
+  if (isMobile && !noStore && !error) {
+    return (
+      <SellerOSLayout>
+        <MobileHub
+          greeting={greeting} dateLine={now.toLocaleDateString(brand.locale, { weekday: 'short', day: 'numeric', month: 'short' })} brief={brief}
+          tasks={tasks} run={run} messageHref={ndrMessageLink} onTrack={onTrack}
+          canMoney={canMoney} canInsights={canInsights} cash={cash} payouts={payouts} disputes={disputes} health={health}
+          periods={PERIODS.map(item => ({ value: item.value, label: t(item.label) }))} period={period} setPeriod={setPeriod}
+          metric={metric} setMetric={setMetric} pulse={pulse} series={comparison.series} comparison={COMPARISON[period]}
+          channels={channels} channelLabel={channelLabel} products={products}
+          refetch={() => refetch()} refreshing={refreshing} updated={updated}
+        />
+      </SellerOSLayout>
+    );
+  }
+
   return (
     <SellerOSLayout>
-      <div className="mx-auto max-w-[1240px]">
-        <header className="pb-7 pt-2 sm:pb-9">
+      <Stagger className="mx-auto max-w-[1240px]">
+        <Rise as="header" className="pb-7 pt-2 sm:pb-9">
           <p className="text-[13px] font-medium text-muted-foreground">{greeting}, demo admin<span aria-hidden="true" className="mx-1.5 text-border-strong">·</span>{dateLine}</p>
           <h1 className="sr-only">{t('Hub')}</h1>
           {noStore ? (
@@ -152,34 +174,35 @@ export default function Hub() {
               <button type="button" onClick={() => refetch()} className="text-sm font-medium text-primary underline-offset-4 hover:underline">Try again</button>
             </div>
           ) : <Brief parts={brief} className="mt-3" />}
-        </header>
+        </Rise>
 
         {!noStore && !error && (
           <>
             <div className="grid items-start gap-4 xl:grid-cols-12 xl:gap-5">
-              <TodayQueue
-                className="xl:col-span-8"
-                tasks={tasks}
-                onAction={task => run(task)}
-                messageHref={ndrMessageLink}
-                footnote={onTrack > 0 ? `${onTrack} more order${onTrack === 1 ? ' is' : 's are'} on schedule` : null}
-              />
+              <Rise className="min-w-0 xl:col-span-8">
+                <TodayQueue
+                  tasks={tasks}
+                  onAction={task => run(task)}
+                  messageHref={ndrMessageLink}
+                  footnote={onTrack > 0 ? `${onTrack} more order${onTrack === 1 ? ' is' : 's are'} on schedule` : null}
+                />
+              </Rise>
               <div className="grid gap-4 sm:grid-cols-2 xl:col-span-4 xl:grid-cols-1 xl:gap-5">
-                {canMoney && <MoneyRail outstanding={cash.outstanding} buckets={cash.buckets} payoutsDue={payouts.amount} payoutCount={payouts.count} disputes={disputes} />}
-                <Health rows={health} />
+                {canMoney && <Rise><MoneyRail outstanding={cash.outstanding} buckets={cash.buckets} payoutsDue={payouts.amount} payoutCount={payouts.count} disputes={disputes} /></Rise>}
+                <Rise><Health rows={health} /></Rise>
               </div>
             </div>
 
             {canInsights && (
-              <section aria-labelledby="hub-business" className="mt-12">
+              <InView as="section" className="mt-12">
                 <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                   <div>
-                    <h2 id="hub-business" className="text-[20px] font-semibold tracking-[-0.03em] text-foreground">Business</h2>
+                    <h2 className="text-[20px] font-semibold tracking-[-0.03em] text-foreground">Business</h2>
                     <p className="mt-0.5 text-[13px] text-muted-foreground">Cancelled and declined orders are left out.</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <SegmentedControl<HubPeriod> label="Reporting period" value={period} options={PERIODS.map(item => ({ value: item.value, label: t(item.label) }))} onValueChange={setPeriod} />
-                    <button type="button" onClick={() => refetch()} aria-label="Refresh" className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-card text-foreground shadow-card transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <button type="button" onClick={() => refetch()} aria-label="Refresh" className="press inline-flex h-10 w-10 items-center justify-center rounded-full bg-card text-foreground shadow-card transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       <ArrowsClockwise className={cn('h-[18px] w-[18px]', refreshing && 'animate-spin')} />
                     </button>
                   </div>
@@ -188,7 +211,7 @@ export default function Hub() {
                 <Pulse items={pulse} selected={metric} onSelect={setMetric} comparison={COMPARISON[period]} />
 
                 <div className="mt-4 grid items-stretch gap-4 lg:mt-5 xl:grid-cols-12 xl:gap-5">
-                  <section aria-labelledby="hub-chart" className="surface min-w-0 p-5 xl:col-span-8">
+                  <section aria-labelledby="hub-chart" className="surface lift min-w-0 p-5 hover:translate-y-0 xl:col-span-8">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <h3 id="hub-chart" className="text-[13px] font-medium text-muted-foreground">{METRIC_TITLE[metric]} over time</h3>
@@ -209,14 +232,14 @@ export default function Hub() {
                   <ChannelMix className="xl:col-span-4" rows={channels} labelFor={channelLabel} />
                 </div>
 
-                <TopProducts className="mt-4 lg:mt-5" rows={products} />
-              </section>
+                <InView><TopProducts className="mt-4 lg:mt-5" rows={products} /></InView>
+              </InView>
             )}
 
-            <p className="mt-8 text-xs text-subtle">Updated {now.toLocaleTimeString(brand.locale, { hour: 'numeric', minute: '2-digit' })}. Refreshes every minute.</p>
+            <p className="mt-8 flex items-center gap-2 text-xs text-subtle"><span className="live-dot h-1.5 w-1.5 rounded-full bg-success text-success" />Live · updated {updated} · refreshes every minute</p>
           </>
         )}
-      </div>
+      </Stagger>
     </SellerOSLayout>
   );
 }

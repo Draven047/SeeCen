@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { EASE_OUT } from '@/components/motion/primitives';
 import { formatCurrency } from '@/config/brand';
 import { cn } from '@/lib/utils';
 import type { ChannelRow } from '@/lib/hubInsights';
@@ -14,11 +16,11 @@ export function ChannelMix({ rows, labelFor, className }: { rows: ChannelRow[]; 
       {top.length === 0 ? <p className="mt-3 text-[13px] text-muted-foreground">No sales in this period.</p> : (
         <>
           <div className="mt-5 flex h-3 gap-1" role="img" aria-label={top.map(row => `${labelFor(row.name)} ${row.share.toFixed(0)}%`).join(', ')}>
-            {top.map((row, index) => <span key={row.name} className={cn('h-full rounded-full', SHADES[index])} style={{ width: `${Math.max(3, row.share)}%` }} />)}
+            {top.map((row, index) => <motion.span key={row.name} className={cn('h-full rounded-full', SHADES[index])} initial={{ width: 0 }} whileInView={{ width: `${Math.max(3, row.share)}%` }} viewport={{ once: true }} transition={{ duration: 0.9, delay: index * 0.08, ease: EASE_OUT }} />)}
           </div>
           <ul className="mt-5 space-y-3">
             {top.map((row, index) => (
-              <li key={row.name} className="flex items-center gap-3 text-[13px]">
+              <li key={row.name} className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-1 text-[13px] transition-colors hover:bg-raised">
                 <span aria-hidden="true" className={cn('h-2.5 w-2.5 shrink-0 rounded-full', SHADES[index])} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-foreground">{labelFor(row.name)}</span>
@@ -58,14 +60,14 @@ export function TopProducts({ rows, inert, className }: { rows: TopProduct[]; in
                 const low = row.coverDays !== null && row.coverDays <= 7;
                 const name = (
                   <span className="flex min-w-0 items-center gap-3">
-                    <span className="h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-muted">{row.image && <img src={row.image} alt="" loading="lazy" className="h-full w-full object-cover" />}</span>
+                    <span className="h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-muted">{row.image && <img src={row.image} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />}</span>
                     <span className="min-w-0"><span className="block truncate font-medium text-foreground">{row.name}</span><span className="num text-xs text-muted-foreground">{row.units} sold</span></span>
                   </span>
                 );
                 return (
-                  <tr key={row.id} className="transition-colors hover:bg-raised">
+                  <tr key={row.id} className="group transition-colors hover:bg-raised">
                     <td className="px-5 py-3">{inert ? name : <Link to={`/demo/catalogue/${row.id}`} className="block rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{name}</Link>}</td>
-                    <td className="px-3 py-3"><span className="block h-1.5 w-full max-w-[140px] overflow-hidden rounded-full bg-muted" aria-hidden="true"><span className="block h-full rounded-full bg-foreground/80" style={{ width: `${row.value / max * 100}%` }} /></span></td>
+                    <td className="px-3 py-3"><span className="block h-1.5 w-full max-w-[140px] overflow-hidden rounded-full bg-muted" aria-hidden="true"><motion.span className="block h-full rounded-full bg-foreground/80" initial={{ width: 0 }} whileInView={{ width: `${row.value / max * 100}%` }} viewport={{ once: true }} transition={{ duration: 0.9, ease: EASE_OUT }} /></span></td>
                     <td className="num px-3 py-3 text-right font-semibold text-foreground">{formatCurrency(row.value)}</td>
                     <td className="whitespace-nowrap px-5 py-3 text-right">
                       <span className={cn('num inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium', row.stock === 0 ? 'bg-destructive/10 text-destructive' : low ? 'bg-warning/10 text-warning' : 'bg-muted text-muted-foreground')}>
@@ -78,6 +80,39 @@ export function TopProducts({ rows, inert, className }: { rows: TopProduct[]; in
             </tbody>
           </table>
         </div>
+      )}
+    </section>
+  );
+}
+
+/** The same products as a stacked list, for narrow screens. */
+export function TopProductsList({ rows, className }: { rows: TopProduct[]; className?: string }) {
+  return (
+    <section aria-labelledby="hub-products-m" className={cn('surface min-w-0 p-4', className)}>
+      <h3 id="hub-products-m" className="px-1 text-[15px] font-semibold tracking-[-0.01em] text-foreground">Top products</h3>
+      {rows.length === 0 ? <p className="mt-2 px-1 text-[13px] text-muted-foreground">No products sold in this period.</p> : (
+        <ul className="mt-3 space-y-1">
+          {rows.map((row, index) => {
+            const low = row.coverDays !== null && row.coverDays <= 7;
+            return (
+              <li key={row.id}>
+                <Link to={`/demo/catalogue/${row.id}`} className="press flex items-center gap-3 rounded-2xl p-2 active:bg-raised">
+                  <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-muted">
+                    {row.image && <img src={row.image} alt="" loading="lazy" className="h-full w-full object-cover" />}
+                    <span className="num absolute left-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-black/60 px-1 text-[10px] font-semibold text-white">{index + 1}</span>
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-medium text-foreground">{row.name}</span>
+                    <span className={cn('num text-xs', row.stock === 0 ? 'text-destructive' : low ? 'text-warning' : 'text-muted-foreground')}>
+                      {row.units} sold · {row.stock === null ? 'stock unknown' : row.stock === 0 ? 'out of stock' : `${row.stock} left`}
+                    </span>
+                  </span>
+                  <span className="num text-[14px] font-semibold text-foreground">{formatCurrency(row.value)}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );

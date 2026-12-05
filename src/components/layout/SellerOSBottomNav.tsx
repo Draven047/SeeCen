@@ -1,5 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { motion } from 'framer-motion';
 import { IconPlus } from '@/components/icons';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
@@ -34,12 +35,13 @@ export function SellerOSBottomNav() {
         end={item.exact}
         aria-label={count > 0 ? `${t(label)}, ${count} ${count === 1 ? 'needs' : 'need'} attention` : t(label)}
         aria-current={active ? 'page' : undefined}
-        className="group flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="press group relative isolate flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        <span className="relative">
+        {active && <motion.span aria-hidden="true" layoutId="bottom-nav-active" className="absolute inset-x-1 inset-y-1.5 -z-10 rounded-[18px] bg-muted" transition={{ type: 'spring', stiffness: 520, damping: 38 }} />}
+        <motion.span className="relative" animate={active ? { y: [0, -3, 0] } : { y: 0 }} transition={{ duration: 0.35 }}>
           <item.icon className={cn('h-[22px] w-[22px]', active ? 'text-foreground' : 'text-muted-foreground')} weight={active ? 'fill' : 'regular'} />
           {count > 0 && <span aria-hidden="true" className="absolute -right-1.5 -top-0.5 h-2 w-2 rounded-full border-2 border-card bg-brand" />}
-        </span>
+        </motion.span>
         <span className={cn('max-w-full truncate text-[10.5px] leading-4', active ? 'font-semibold text-foreground' : 'text-muted-foreground')}>{t(label)}</span>
       </NavLink>
     );
@@ -51,7 +53,7 @@ export function SellerOSBottomNav() {
         {items.slice(0, split).map(link)}
         {canCreate && (
           <NavLink to="/demo/orders/new" aria-label={t('New order')} className="flex w-16 shrink-0 items-center justify-center focus-visible:outline-none">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[linear-gradient(180deg,hsl(var(--primary)/0.82),hsl(var(--primary)))] text-primary-foreground shadow-[inset_0_1px_0_hsl(0_0%_100%/0.18),0_8px_20px_-8px_hsl(240_10%_10%/0.6)] transition-transform active:scale-95">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[linear-gradient(180deg,hsl(var(--primary)/0.82),hsl(var(--primary)))] text-primary-foreground shadow-[inset_0_1px_0_hsl(0_0%_100%/0.18),0_8px_20px_-8px_hsl(240_10%_10%/0.6)] transition-transform duration-200 active:scale-90 active:rotate-90">
               <IconPlus className="h-5 w-5" weight="bold" />
             </span>
           </NavLink>

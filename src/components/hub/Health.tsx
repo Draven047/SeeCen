@@ -19,7 +19,7 @@ export function Health({ rows, className }: { rows: HealthRow[]; className?: str
       <h2 id="hub-health" className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">Operations</h2>
       <dl className="mt-4 space-y-4">
         {rows.map(row => (
-          <div key={row.label} className="flex items-center gap-3.5">
+          <div key={row.label} className="-mx-2 flex items-center gap-3.5 rounded-xl px-2 py-1 transition-colors hover:bg-raised">
             {typeof row.meter === 'number'
               ? <RingGauge value={row.meter} tone={TONE[row.tone || 'neutral']} size={42} stroke={4.5} />
               : <span aria-hidden="true" className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-muted text-[13px] font-semibold text-foreground">{row.value}</span>}

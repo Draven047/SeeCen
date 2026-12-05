@@ -4,11 +4,7 @@
 
 /* One loading style everywhere: a quiet luminance breathe on shapes that
    match the destination layout. */
-.page-skeleton .loading-block,
-.sk {
-  animation: loading-breathe 1.6s ease-in-out infinite;
-}
-.sk { @apply rounded-md bg-muted; }
+.sk { @apply rounded-md; }
 
 /* A skeleton that lasts under a fifth of a second is just a flash, so it
    stays invisible until a load is slow enough to deserve one. */
@@ -359,4 +355,58 @@
     box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.07), 0 0 0 1px hsl(0 0% 100% / 0.06);
   }
   .surface { @apply rounded-2xl bg-card shadow-card; }
+}
+
+/* ---- Workspace motion ------------------------------------------------ */
+@layer components {
+  /* Skeletons shimmer: a soft band of light sweeps across each shape. */
+  .sk, .page-skeleton .loading-block {
+    background: linear-gradient(100deg, hsl(var(--muted)) 30%, hsl(var(--raised)) 50%, hsl(var(--muted)) 70%);
+    background-size: 220% 100%;
+    animation: sk-sweep 1.4s ease-in-out infinite;
+  }
+  @keyframes sk-sweep { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+
+  /* Lifts on hover, sinks on press. For anything you can click. */
+  .lift { transition: transform .35s cubic-bezier(.16,1,.3,1), box-shadow .35s cubic-bezier(.16,1,.3,1), background-color .2s; }
+  .lift:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+  .lift:active { transform: translateY(0) scale(.985); transition-duration: .12s; }
+  .press { transition: transform .15s cubic-bezier(.16,1,.3,1); }
+  .press:active { transform: scale(.96); }
+
+  /* A light that follows the cursor across a surface. */
+  .spotlight { position: relative; isolation: isolate; }
+  .spotlight::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), hsl(var(--brand) / 0.10), transparent 70%); }
+  .spotlight:hover::after { opacity: 1; }
+  .ink-card.spotlight::after { z-index: 0; background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), hsl(0 0% 100% / 0.10), transparent 70%); }
+  .ink-card > * { position: relative; z-index: 1; }
+
+  /* A slow sheen across the ink card, like light on glass. */
+  .sheen { overflow: hidden; }
+  .sheen::before { content: ""; position: absolute; inset: -40% auto -40% -60%; width: 40%; z-index: 0; pointer-events: none; transform: rotate(18deg);
+    background: linear-gradient(90deg, transparent, hsl(0 0% 100% / 0.09), transparent); animation: sheen 7s ease-in-out infinite 1.2s; }
+  @keyframes sheen { 0% { left: -60%; } 30%, 100% { left: 130%; } }
+
+  /* Queue rows: an accent bar grows in from the left on hover. */
+  .queue-row::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: hsl(var(--foreground)); transform: scaleY(0); transition: transform .3s cubic-bezier(.16,1,.3,1); }
+  .queue-row:hover::before { transform: scaleY(1); }
+  .queue-row[data-severity="critical"]::before { background: hsl(var(--destructive)); }
+  .queue-row[data-severity="warning"]::before { background: hsl(var(--warning)); }
+  .queue-row .row-icon { transition: transform .35s cubic-bezier(.16,1,.3,1); }
+  .queue-row:hover .row-icon { transform: scale(1.08) rotate(-4deg); }
+
+  /* Nav icons nudge on hover. */
+  .nav-item svg { transition: transform .3s cubic-bezier(.16,1,.3,1); }
+  .nav-item:hover svg { transform: translateX(1px) scale(1.08); }
+
+  /* Live dot. */
+  .live-dot { position: relative; }
+  .live-dot::after { content: ""; position: absolute; inset: -3px; border-radius: 999px; border: 1.5px solid currentColor; opacity: 0; animation: live-ring 2.4s ease-out infinite; }
+  @keyframes live-ring { 0% { transform: scale(.6); opacity: .6; } 100% { transform: scale(1.8); opacity: 0; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk, .page-skeleton .loading-block, .sheen::before, .live-dot::after { animation: none !important; }
+  .lift:hover { transform: none; }
 }

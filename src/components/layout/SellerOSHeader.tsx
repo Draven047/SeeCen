@@ -10,7 +10,7 @@ import { brand } from '@/config/brand';
 import { BrandMark } from '@/components/BrandMark';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { IconMenu, IconPlus, IconSearch } from '@/components/icons';
-import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
 import { SellerOSMoreMenu } from './SellerOSMoreMenu';
 import { StoreStatusDrawer } from './StoreStatusDrawer';
@@ -19,7 +19,7 @@ import { openCommandBar } from '@/lib/commandBar';
 import { preloadPage } from '@/routes/pages';
 
 /** Round, raised icon buttons used across the header. */
-export const iconButton = 'relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-card text-foreground shadow-card transition-[background-color,transform] hover:bg-raised active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+export const iconButton = 'relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-card text-foreground shadow-card transition-[background-color,transform] hover:bg-raised hover:-translate-y-px active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 export function SellerOSHeader() {
   const { t } = useTranslation();
@@ -31,6 +31,14 @@ export function SellerOSHeader() {
   const [storeStatusOpen, setStoreStatusOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
   const [pendingOrders, setPendingOrders] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 6);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     const handler = (e: Event) => setPendingOrders((e as CustomEvent).detail as number);
@@ -45,7 +53,7 @@ export function SellerOSHeader() {
   const showNewOrder = can(role, '/demo/orders/new') && !['/demo/orders/new', '/demo/orders'].includes(path);
 
   return (
-    <header className="workspace-header sticky top-0 z-30 flex h-[72px] shrink-0 items-center justify-between gap-3 bg-background/80 px-4 backdrop-blur-xl md:px-8 xl:px-10">
+    <header className={`workspace-header sticky top-0 z-30 flex h-[72px] shrink-0 items-center justify-between gap-3 px-4 backdrop-blur-xl transition-[background-color,box-shadow] duration-300 md:px-8 xl:px-10 ${scrolled ? 'bg-background/80 shadow-[0_1px_0_hsl(var(--border)),0_10px_30px_-24px_hsl(240_10%_10%/0.35)]' : 'bg-background/0'}`}>
       <div className="flex min-w-0 flex-1 items-center gap-3">
         {isMobile && <BrandMark className="h-8 w-8 min-w-8 rounded-[10px]" />}
         <div className="min-w-0">
@@ -69,7 +77,7 @@ export function SellerOSHeader() {
           </button>
         )}
         {!isMobile && <HelpSheet />}
-        <DemoModeControl compact={isMobile} />
+        {!isMobile && <DemoModeControl />}
         <NotificationsDropdown />
         {showNewOrder && !isMobile && (
           <Button asChild className="ml-1 gap-1.5">
@@ -80,18 +88,18 @@ export function SellerOSHeader() {
           </Button>
         )}
         {isMobile && (
-          <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-            <SheetTrigger asChild>
+          <Drawer open={moreOpen} onOpenChange={setMoreOpen} shouldScaleBackground={false}>
+            <DrawerTrigger asChild>
               <button type="button" aria-label="Open navigation" className={iconButton}>
                 <IconMenu className="h-[18px] w-[18px]" />
               </button>
-            </SheetTrigger>
-            <SheetContent side="right" className="w-[300px] p-0">
-              <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
-              <SheetDescription className="sr-only">Switch stores or open a workspace page.</SheetDescription>
+            </DrawerTrigger>
+            <DrawerContent>
+              <DrawerTitle className="sr-only">Workspace navigation</DrawerTitle>
+              <DrawerDescription className="sr-only">Switch stores or open a workspace page.</DrawerDescription>
               <SellerOSMoreMenu onClose={() => setMoreOpen(false)} />
-            </SheetContent>
-          </Sheet>
+            </DrawerContent>
+          </Drawer>
         )}
       </div>
 

@@ -31,12 +31,12 @@ const DrawerContent = React.forwardRef<
     <DrawerPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed bottom-4 left-4 right-4 z-50 mx-auto mt-24 flex h-auto max-h-[min(34rem,calc(100vh-2rem))] max-w-md flex-col overflow-y-auto rounded-lg border border-border bg-card shadow-[0_24px_70px_-36px_rgba(15,23,42,0.45)]",
+        "fixed bottom-2 left-2 right-2 z-50 mx-auto mt-24 flex h-auto max-h-[calc(100dvh-4rem)] max-w-md flex-col overflow-y-auto rounded-[28px] bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_60px_-20px_rgba(15,23,42,0.45)] outline-none",
         className,
       )}
       {...props}
     >
-      <div className="mx-auto mt-4 h-2 w-[100px] rounded-full bg-muted" />
+      <div className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-border-strong" />
       {children}
     </DrawerPrimitive.Content>
   </DrawerPortal>

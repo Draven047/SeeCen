@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { useSpotlight } from '@/components/motion/primitives';
 import type { PulseMetric } from '@/lib/hubInsights';
 import { Odometer } from '@/components/motion/Odometer';
 import { Delta } from './Delta';
@@ -16,19 +17,26 @@ export interface PulseItem {
 export function Pulse({ items, selected, onSelect, comparison, className }: { items: PulseItem[]; selected: PulseMetric; onSelect?: (key: PulseMetric) => void; comparison: string | null; className?: string }) {
   return (
     <div role="tablist" aria-label="Headline metrics" className={cn('grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4', className)}>
-      {items.map(item => {
-        const active = selected === item.key;
-        const tone = active ? 'light' : item.delta === null || Math.abs(item.delta) < 0.05 ? 'neutral' : item.delta > 0 ? 'up' : 'down';
-        return (
+      {items.map(item => <PulseCard key={item.key} item={item} active={selected === item.key} onSelect={onSelect} comparison={comparison} />)}
+    </div>
+  );
+}
+
+export function PulseCard({ item, active, onSelect, comparison, className }: { item: PulseItem; active: boolean; onSelect?: (key: PulseMetric) => void; comparison: string | null; className?: string }) {
+  const { ref, onPointerMove } = useSpotlight<HTMLButtonElement>();
+  const tone = active ? 'light' : item.delta === null || Math.abs(item.delta) < 0.05 ? 'neutral' : item.delta > 0 ? 'up' : 'down';
+  return (
           <button
-            key={item.key}
+            ref={ref}
+            onPointerMove={onPointerMove}
             type="button"
             role="tab"
             aria-selected={active}
             onClick={() => onSelect?.(item.key)}
             className={cn(
-              'group relative min-w-0 overflow-hidden rounded-2xl p-4 text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-5',
-              active ? 'ink-card' : 'bg-card shadow-card hover:-translate-y-0.5 hover:shadow-md',
+              'spotlight lift group relative min-w-0 overflow-hidden rounded-2xl p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-5',
+              active ? 'ink-card sheen' : 'bg-card shadow-card',
+              className,
             )}
           >
             <span className="flex items-center justify-between gap-2">
@@ -41,8 +49,5 @@ export function Pulse({ items, selected, onSelect, comparison, className }: { it
             </span>
             {comparison && <span className={cn('mt-3 block truncate text-xs', active ? 'text-white/45' : 'text-subtle')}>{comparison}</span>}
           </button>
-        );
-      })}
-    </div>
   );
 }

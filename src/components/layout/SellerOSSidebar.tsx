@@ -58,7 +58,7 @@ export function SellerOSSidebar() {
         onMouseEnter={() => preloadPage(item.path)}
         onFocus={() => preloadPage(item.path)}
         className={cn(
-          'group relative isolate flex items-center rounded-xl text-[14px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'nav-item press group relative isolate flex items-center rounded-xl text-[14px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           active ? 'font-medium text-nav-foreground' : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
           collapsed ? 'mx-auto h-11 w-11 justify-center' : 'h-10 gap-3 px-3',
         )}

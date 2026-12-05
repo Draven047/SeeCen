@@ -4,6 +4,7 @@ import { SellerOSHeader } from './SellerOSHeader';
 import { SellerOSBottomNav } from './SellerOSBottomNav';
 import { WarningBannerSystem } from './WarningBannerSystem';
 import { CommandPalette } from './CommandPalette';
+import { PageTransition } from './PageTransition';
 import { IncomingOrderAlert } from '@/components/orders/IncomingOrderAlert';
 import { KeyboardShortcutsDialog } from './KeyboardShortcutsDialog';
 import { SidebarProvider, useSidebar } from '@/contexts/SidebarContext';
@@ -33,7 +34,7 @@ function Frame({ children }: { children: ReactNode }) {
           'workspace-main min-w-0 flex-1 outline-none',
           isMobile ? 'px-4 pb-[calc(104px+env(safe-area-inset-bottom))] pt-2' : 'px-8 pb-12 pt-2 xl:px-10',
         )}>
-          <div className="workspace-content">{children}</div>
+          <div className="workspace-content"><PageTransition>{children}</PageTransition></div>
         </main>
       </div>
 

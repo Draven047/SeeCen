@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { EASE_OUT } from '@/components/motion/primitives';
 import {
   ArrowUUpLeft, CaretRight, CurrencyInr, Package, Scales, ShieldWarning, Stack, WarningDiamond, WhatsappLogo, type Icon,
 } from '@phosphor-icons/react';
@@ -39,8 +41,16 @@ export function QueueRow({ task, onAction, messageHref, inert }: QueueRowProps) 
   const isLink = task.action.type === 'link';
 
   return (
-    <li className="group relative grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2.5 px-4 py-3.5 transition-colors hover:bg-raised sm:grid-cols-[40px_minmax(0,1fr)_auto_auto] sm:gap-x-4 sm:px-5">
-      <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', TILE[task.severity])}>
+    <motion.li
+      layout="position"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, x: 40, height: 0, paddingTop: 0, paddingBottom: 0, transition: { duration: 0.35, ease: EASE_OUT } }}
+      transition={{ duration: 0.45, ease: EASE_OUT }}
+      data-severity={task.severity}
+      className="queue-row group relative grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2.5 overflow-hidden px-4 py-3.5 transition-colors hover:bg-raised sm:grid-cols-[40px_minmax(0,1fr)_auto_auto] sm:gap-x-4 sm:px-5"
+    >
+      <span className={cn('row-icon flex h-10 w-10 items-center justify-center rounded-xl', TILE[task.severity])}>
         <Icon className="h-5 w-5" weight="duotone" aria-hidden="true" />
       </span>
       <div className="min-w-0">
@@ -74,8 +84,8 @@ export function QueueRow({ task, onAction, messageHref, inert }: QueueRowProps) 
         ) : (
           <ActionButton variant={task.severity === 'critical' ? 'ink' : 'outline'} onRun={async () => (await onAction?.(task)) as boolean | void}>{task.action.label}</ActionButton>
         )}
-        <CaretRight className="hidden h-4 w-4 text-subtle transition-transform group-hover:translate-x-0.5 sm:block" weight="bold" aria-hidden="true" />
+        <CaretRight className="hidden h-4 w-4 text-subtle transition-transform duration-300 group-hover:translate-x-1 group-hover:text-foreground sm:block" weight="bold" aria-hidden="true" />
       </div>
-    </li>
+    </motion.li>
   );
 }
