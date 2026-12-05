@@ -24,7 +24,7 @@ export function SellerOSMoreMenu({ onClose }: { onClose: () => void }) {
           if (visible.length === 0) return null;
           return (
             <div key={group.label} className="mb-3">
-              <p className="px-3 pb-1 pt-2 text-[11.5px] font-medium text-subtle">{t(group.label)}</p>
+              <p className="px-3 pb-1.5 pt-2 text-[11px] font-medium uppercase tracking-[0.08em] text-subtle">{t(group.label)}</p>
               {visible.map((item) => {
                 const active = isActivePath(item, location.pathname);
                 const count = item.badge?.group ? summary.byGroup[item.badge.group] : (item.badge?.kinds || []).reduce((sum, kind) => sum + summary.byKind[kind], 0);
@@ -36,13 +36,13 @@ export function SellerOSMoreMenu({ onClose }: { onClose: () => void }) {
                     onClick={onClose}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex min-h-11 items-center gap-3 rounded-md px-3 text-[15px] transition-colors',
-                      active ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                      'flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] transition-colors',
+                      active ? 'bg-nav font-medium text-nav-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                     )}
                   >
-                    <item.icon className={cn('h-[18px] w-[18px] shrink-0', active && 'text-primary')} strokeWidth={1.6} />
+                    <item.icon className="h-5 w-5 shrink-0" weight={active ? 'fill' : 'regular'} />
                     <span className="flex-1">{t(item.label)}</span>
-                    {count > 0 && <span className="num text-xs text-muted-foreground">{count}</span>}
+                    {count > 0 && <span className={cn('num flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold', active ? 'bg-white/15' : 'bg-muted text-muted-foreground')}>{count}</span>}
                   </NavLink>
                 );
               })}

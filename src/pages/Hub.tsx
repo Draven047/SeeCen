@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { RefreshCw } from 'lucide-react';
+import { ArrowsClockwise } from '@phosphor-icons/react';
 import { SellerOSLayout } from '@/components/layout/SellerOSLayout';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Brief } from '@/components/hub/Brief';
@@ -42,7 +42,7 @@ export default function Hub() {
   const { role, user } = useAuth();
   const { currentStore } = useStore();
   const { data, tasks, loading, noStore, error, refreshing, refetch } = useWorkspace();
-  const { run, busy, ndrMessageLink } = useTaskActions();
+  const { run, ndrMessageLink } = useTaskActions();
   const [period, setPeriod] = useState<HubPeriod>('7d');
   const [metric, setMetric] = useState<PulseMetric>('value');
 
@@ -131,6 +131,8 @@ export default function Hub() {
     return { count: open.length, amount: open.reduce((sum, row) => sum + (Number(row.claimed_amount) || 0), 0) };
   }, [data]);
 
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const dateLine = now.toLocaleDateString(brand.locale, { weekday: 'long', day: 'numeric', month: 'long' });
   const channelLabel = (name: string) => t(CHANNEL_CONFIG[name as SalesChannel]?.label || name.replace(/_/g, ' '));
 
@@ -139,8 +141,8 @@ export default function Hub() {
   return (
     <SellerOSLayout>
       <div className="mx-auto max-w-[1240px]">
-        <header className="pb-7 pt-1 sm:pb-9">
-          <p className="text-[13px] text-muted-foreground">{dateLine}{currentStore?.name ? <><span aria-hidden="true" className="mx-1.5 text-border-strong">·</span>{currentStore.name}</> : null}</p>
+        <header className="pb-7 pt-2 sm:pb-9">
+          <p className="text-[13px] font-medium text-muted-foreground">{greeting}, demo admin<span aria-hidden="true" className="mx-1.5 text-border-strong">·</span>{dateLine}</p>
           <h1 className="sr-only">{t('Hub')}</h1>
           {noStore ? (
             <p className="mt-3 text-[22px] font-medium tracking-tight text-foreground">Choose a store to see what needs you today.</p>
@@ -154,16 +156,15 @@ export default function Hub() {
 
         {!noStore && !error && (
           <>
-            <div className="grid items-start gap-5 lg:grid-cols-12">
+            <div className="grid items-start gap-4 lg:grid-cols-12 lg:gap-5">
               <TodayQueue
                 className="lg:col-span-8"
                 tasks={tasks}
-                busyId={busy}
-                onAction={task => void run(task)}
+                onAction={task => run(task)}
                 messageHref={ndrMessageLink}
                 footnote={onTrack > 0 ? `${onTrack} more order${onTrack === 1 ? ' is' : 's are'} on schedule` : null}
               />
-              <div className="grid gap-5 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1">
+              <div className="grid gap-4 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1 lg:gap-5">
                 {canMoney && <MoneyRail outstanding={cash.outstanding} buckets={cash.buckets} payoutsDue={payouts.amount} payoutCount={payouts.count} disputes={disputes} />}
                 <Health rows={health} />
               </div>
@@ -173,26 +174,29 @@ export default function Hub() {
               <section aria-labelledby="hub-business" className="mt-12">
                 <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                   <div>
-                    <h2 id="hub-business" className="text-[17px] font-semibold tracking-[-0.01em] text-foreground">Business</h2>
+                    <h2 id="hub-business" className="text-[20px] font-semibold tracking-[-0.03em] text-foreground">Business</h2>
                     <p className="mt-0.5 text-[13px] text-muted-foreground">Cancelled and declined orders are left out.</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <SegmentedControl<HubPeriod> label="Reporting period" value={period} options={PERIODS.map(item => ({ value: item.value, label: t(item.label) }))} onValueChange={setPeriod} />
-                    <button type="button" onClick={() => refetch()} aria-label="Refresh" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      <RefreshCw className={cn('h-4 w-4', refreshing && 'animate-spin')} strokeWidth={1.6} />
+                    <button type="button" onClick={() => refetch()} aria-label="Refresh" className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-card text-foreground shadow-card transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <ArrowsClockwise className={cn('h-[18px] w-[18px]', refreshing && 'animate-spin')} />
                     </button>
                   </div>
                 </div>
 
                 <Pulse items={pulse} selected={metric} onSelect={setMetric} comparison={COMPARISON[period]} />
 
-                <div className="mt-5 grid items-start gap-5 lg:grid-cols-12">
-                  <section aria-labelledby="hub-chart" className="min-w-0 rounded-xl border border-border bg-card p-4 sm:p-5 lg:col-span-8">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <h3 id="hub-chart" className="text-[15px] font-semibold text-foreground">{METRIC_TITLE[metric]}</h3>
+                <div className="mt-4 grid items-stretch gap-4 lg:mt-5 lg:grid-cols-12 lg:gap-5">
+                  <section aria-labelledby="hub-chart" className="surface min-w-0 p-5 lg:col-span-8">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h3 id="hub-chart" className="text-[13px] font-medium text-muted-foreground">{METRIC_TITLE[metric]} over time</h3>
+                        <p className="num mt-1 text-[26px] font-semibold leading-none tracking-[-0.035em] text-foreground">{pulse.find(item => item.key === metric)?.value}</p>
+                      </div>
                       <p className="flex items-center gap-4 text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-2 w-2 rounded-sm bg-primary" />This period</span>
-                        {COMPARISON[period] && <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-2 w-2 rounded-sm bg-chart-ghost" />Previous</span>}
+                        <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-3.5 rounded-full bg-brand" />This period</span>
+                        {COMPARISON[period] && <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0 w-3.5 border-t-[1.5px] border-dashed border-subtle" />Previous</span>}
                       </p>
                     </div>
                     {comparison.totals.orders === 0 ? (
@@ -205,7 +209,7 @@ export default function Hub() {
                   <ChannelMix className="lg:col-span-4" rows={channels} labelFor={channelLabel} />
                 </div>
 
-                <TopProducts className="mt-5" rows={products} />
+                <TopProducts className="mt-4 lg:mt-5" rows={products} />
               </section>
             )}
 

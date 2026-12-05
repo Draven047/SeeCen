@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Plus } from 'lucide-react';
+import { IconPlus } from '@/components/icons';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import { MOBILE_PRIMARY, NAV_ITEMS, can, isActivePath, type NavEntry } from '@/config/navigation';
@@ -37,22 +37,22 @@ export function SellerOSBottomNav() {
         className="group flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <span className="relative">
-          <item.icon className={cn('h-[22px] w-[22px]', active ? 'text-primary' : 'text-muted-foreground')} strokeWidth={active ? 1.9 : 1.6} />
-          {count > 0 && <span aria-hidden="true" className="absolute -right-1.5 -top-0.5 h-2 w-2 rounded-full border-2 border-background bg-primary" />}
+          <item.icon className={cn('h-[22px] w-[22px]', active ? 'text-foreground' : 'text-muted-foreground')} weight={active ? 'fill' : 'regular'} />
+          {count > 0 && <span aria-hidden="true" className="absolute -right-1.5 -top-0.5 h-2 w-2 rounded-full border-2 border-card bg-brand" />}
         </span>
-        <span className={cn('max-w-full truncate text-[11px] leading-4', active ? 'font-medium text-foreground' : 'text-muted-foreground')}>{t(label)}</span>
+        <span className={cn('max-w-full truncate text-[10.5px] leading-4', active ? 'font-semibold text-foreground' : 'text-muted-foreground')}>{t(label)}</span>
       </NavLink>
     );
   };
 
   return (
-    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/92 pb-safe backdrop-blur-xl md:hidden">
-      <div className="flex h-[60px] items-stretch px-1">
+    <nav aria-label="Primary" className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-50 rounded-[26px] bg-card/80 shadow-[0_0_0_1px_hsl(var(--border)),0_18px_40px_-14px_hsl(240_10%_10%/0.35)] backdrop-blur-2xl backdrop-saturate-150 md:hidden">
+      <div className="flex h-[64px] items-stretch px-1.5">
         {items.slice(0, split).map(link)}
         {canCreate && (
           <NavLink to="/demo/orders/new" aria-label={t('New order')} className="flex w-16 shrink-0 items-center justify-center focus-visible:outline-none">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-transform active:scale-95">
-              <Plus className="h-5 w-5" strokeWidth={2} />
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[linear-gradient(180deg,hsl(var(--primary)/0.82),hsl(var(--primary)))] text-primary-foreground shadow-[inset_0_1px_0_hsl(0_0%_100%/0.18),0_8px_20px_-8px_hsl(240_10%_10%/0.6)] transition-transform active:scale-95">
+              <IconPlus className="h-5 w-5" weight="bold" />
             </span>
           </NavLink>
         )}

@@ -1,6 +1,6 @@
+import { Question } from '@phosphor-icons/react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { HelpCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Sheet,
@@ -100,9 +100,9 @@ export function HelpSheet() {
         <button
           type="button"
           aria-label={t('Help')}
-          className="relative inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-card text-foreground shadow-card transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <HelpCircle className="h-5 w-5" />
+          <Question className="h-[18px] w-[18px]" />
         </button>
       </SheetTrigger>
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">

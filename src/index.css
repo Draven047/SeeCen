@@ -8,7 +8,7 @@
 .sk {
   animation: loading-breathe 1.6s ease-in-out infinite;
 }
-.sk { @apply rounded bg-muted; }
+.sk { @apply rounded-md bg-muted; }
 
 /* A skeleton that lasts under a fifth of a second is just a flash, so it
    stays invisible until a load is slow enough to deserve one. */
@@ -25,159 +25,176 @@
 }
 
 @layer base {
-  /* .light-scope pins the light palette for product previews shown on a dark page. */
+  /* .light-scope pins the light palette for product previews shown on a dark page.
+     The system is monochrome: ink carries actions, soft greys carry structure,
+     the brand violet marks data and selection, status hues mark state. */
   :root, .light-scope {
-    /* Neutral surfaces carry the interface. Purple marks the primary action
-       and the current selection; status hues mark operational state. */
-    --background: 240 9% 98.5%;
-    --foreground: 240 10% 7%;
+    --background: 240 7% 95.5%;
+    --foreground: 240 9% 8%;
 
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 7%;
+    --card-foreground: 240 9% 8%;
+    --raised: 240 7% 97.5%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 7%;
+    --popover-foreground: 240 9% 8%;
 
-    --primary: 250 65% 54%;
+    /* Ink: primary actions, the active nav pill, emphasis. */
+    --primary: 240 9% 9%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 240 6% 95.5%;
-    --secondary-foreground: 240 8% 18%;
+    --brand: 250 72% 58%;
+    --brand-foreground: 0 0% 100%;
+    --signal: 79 88% 66%;
+    --signal-foreground: 240 9% 8%;
 
-    --muted: 240 6% 95.5%;
-    --muted-foreground: 240 4% 40%;
-    --subtle-foreground: 240 4% 56%;
+    --secondary: 240 6% 94%;
+    --secondary-foreground: 240 8% 14%;
 
-    --accent: 250 60% 96.5%;
-    --accent-foreground: 250 62% 44%;
+    --muted: 240 6% 94.5%;
+    --muted-foreground: 240 4% 42%;
+    --subtle-foreground: 240 4% 58%;
 
-    --destructive: 2 72% 46%;
+    --accent: 240 6% 94%;
+    --accent-foreground: 240 9% 8%;
+
+    --destructive: 2 74% 50%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 156 68% 26%;
+    --success: 152 62% 34%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 30 88% 34%;
+    --warning: 32 92% 42%;
     --warning-foreground: 0 0% 100%;
 
-    --info: 214 78% 44%;
+    --info: 214 82% 50%;
     --info-foreground: 0 0% 100%;
 
-    --border: 240 7% 90.5%;
-    --border-strong: 240 6% 82%;
-    --input: 240 7% 88%;
-    --ring: 250 65% 54%;
+    --border: 240 6% 91%;
+    --border-strong: 240 5% 83%;
+    --input: 240 6% 88%;
+    --ring: 250 72% 58%;
 
-    --chart-1: 250 65% 54%;
-    --chart-2: 156 58% 36%;
-    --chart-3: 32 88% 46%;
-    --chart-4: 2 72% 50%;
-    --chart-5: 214 78% 48%;
-    --chart-6: 280 52% 52%;
-    --chart-ghost: 240 6% 86%;
+    --chart-1: 250 72% 58%;
+    --chart-2: 240 9% 9%;
+    --chart-3: 240 5% 62%;
+    --chart-4: 240 5% 78%;
+    --chart-5: 79 70% 52%;
+    --chart-6: 214 82% 56%;
+    --chart-ghost: 240 6% 88%;
 
-    --radius: 0.5rem;
+    --radius: 0.75rem;
     --motion-fast: 120ms;
     --motion-enter: 220ms;
     --motion-exit: 150ms;
     --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 
-    /* Status semantic tokens */
-    --status-new: 214 78% 44%;
-    --status-processing: 32 88% 40%;
-    --status-shipped: 250 65% 54%;
-    --status-delivered: 156 68% 28%;
-    --status-cancelled: 2 72% 46%;
-    --status-rto: 20 86% 42%;
+    --status-new: 214 82% 50%;
+    --status-processing: 32 92% 42%;
+    --status-shipped: 250 72% 58%;
+    --status-delivered: 152 62% 34%;
+    --status-cancelled: 2 74% 50%;
+    --status-rto: 20 88% 48%;
 
     --shadow-sm: 0 1px 2px 0 hsl(240 10% 10% / 0.04);
-    --shadow-md: 0 4px 12px -4px hsl(240 10% 10% / 0.08), 0 1px 2px hsl(240 10% 10% / 0.04);
-    --shadow-lg: 0 16px 40px -12px hsl(240 10% 10% / 0.16), 0 2px 6px hsl(240 10% 10% / 0.05);
-    --shadow-card: 0 1px 2px 0 hsl(240 10% 10% / 0.04);
+    --shadow-md: 0 1px 2px hsl(240 10% 10% / 0.04), 0 8px 24px -12px hsl(240 10% 10% / 0.12);
+    --shadow-lg: 0 2px 6px hsl(240 10% 10% / 0.05), 0 24px 60px -20px hsl(240 10% 10% / 0.22);
+    --shadow-card: 0 1px 2px 0 hsl(240 10% 10% / 0.035), 0 0 0 1px hsl(240 10% 10% / 0.035);
 
-    /* Sidebar */
-    --sidebar-background: 240 8% 97%;
-    --sidebar-foreground: 240 5% 34%;
-    --sidebar-primary: 250 65% 54%;
+    --nav-active: 240 9% 9%;
+    --nav-active-foreground: 0 0% 100%;
+
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 240 5% 32%;
+    --sidebar-primary: 240 9% 9%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 6% 92%;
-    --sidebar-accent-foreground: 240 10% 7%;
-    --sidebar-border: 240 7% 90.5%;
-    --sidebar-ring: 250 65% 54%;
-    --sidebar-muted: 240 4% 46%;
+    --sidebar-accent: 240 6% 95%;
+    --sidebar-accent-foreground: 240 9% 8%;
+    --sidebar-border: 240 6% 92%;
+    --sidebar-ring: 250 72% 58%;
+    --sidebar-muted: 240 4% 50%;
     color-scheme: light;
   }
 
   .dark {
-    --background: 240 7% 6.5%;
-    --foreground: 240 6% 93%;
+    --background: 240 6% 5%;
+    --foreground: 240 5% 94%;
 
-    --card: 240 6% 9%;
-    --card-foreground: 240 6% 93%;
+    --card: 240 5% 9%;
+    --card-foreground: 240 5% 94%;
+    --raised: 240 5% 11.5%;
 
-    --popover: 240 6% 10.5%;
-    --popover-foreground: 240 6% 93%;
+    --popover: 240 5% 10.5%;
+    --popover-foreground: 240 5% 94%;
 
-    --primary: 250 78% 68%;
-    --primary-foreground: 240 12% 8%;
+    --primary: 0 0% 97%;
+    --primary-foreground: 240 9% 8%;
 
-    --secondary: 240 5% 14%;
-    --secondary-foreground: 240 6% 86%;
+    --brand: 250 85% 72%;
+    --brand-foreground: 240 9% 8%;
+    --signal: 79 88% 66%;
+    --signal-foreground: 240 9% 8%;
 
-    --muted: 240 5% 13%;
+    --secondary: 240 5% 13%;
+    --secondary-foreground: 240 5% 86%;
+
+    --muted: 240 5% 12.5%;
     --muted-foreground: 240 5% 64%;
-    --subtle-foreground: 240 4% 48%;
+    --subtle-foreground: 240 4% 46%;
 
-    --accent: 250 34% 17%;
-    --accent-foreground: 250 90% 82%;
+    --accent: 240 5% 14%;
+    --accent-foreground: 240 5% 94%;
 
-    --destructive: 2 78% 62%;
-    --destructive-foreground: 240 12% 8%;
+    --destructive: 2 80% 64%;
+    --destructive-foreground: 240 9% 8%;
 
-    --success: 154 52% 52%;
-    --success-foreground: 240 12% 8%;
+    --success: 152 58% 52%;
+    --success-foreground: 240 9% 8%;
 
-    --warning: 36 90% 58%;
-    --warning-foreground: 240 12% 8%;
+    --warning: 36 92% 60%;
+    --warning-foreground: 240 9% 8%;
 
-    --info: 212 88% 68%;
-    --info-foreground: 240 12% 8%;
+    --info: 212 90% 68%;
+    --info-foreground: 240 9% 8%;
 
-    --border: 240 5% 15.5%;
-    --border-strong: 240 5% 24%;
-    --input: 240 5% 19%;
-    --ring: 250 78% 68%;
+    --border: 240 5% 14%;
+    --border-strong: 240 5% 22%;
+    --input: 240 5% 18%;
+    --ring: 250 85% 72%;
 
-    --chart-1: 250 78% 68%;
-    --chart-2: 154 52% 52%;
-    --chart-3: 36 90% 58%;
-    --chart-4: 2 78% 62%;
-    --chart-5: 212 88% 68%;
-    --chart-6: 280 62% 70%;
-    --chart-ghost: 240 5% 22%;
+    --chart-1: 250 85% 72%;
+    --chart-2: 0 0% 96%;
+    --chart-3: 240 5% 52%;
+    --chart-4: 240 5% 32%;
+    --chart-5: 79 80% 62%;
+    --chart-6: 212 90% 68%;
+    --chart-ghost: 240 5% 20%;
 
-    --status-new: 212 88% 68%;
-    --status-processing: 36 90% 58%;
-    --status-shipped: 250 78% 72%;
-    --status-delivered: 154 52% 52%;
-    --status-cancelled: 2 78% 62%;
-    --status-rto: 22 88% 62%;
+    --status-new: 212 90% 68%;
+    --status-processing: 36 92% 60%;
+    --status-shipped: 250 85% 74%;
+    --status-delivered: 152 58% 52%;
+    --status-cancelled: 2 80% 64%;
+    --status-rto: 22 90% 62%;
 
     --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.4);
-    --shadow-md: 0 6px 16px -4px hsl(0 0% 0% / 0.5);
-    --shadow-lg: 0 20px 48px -12px hsl(0 0% 0% / 0.7);
-    --shadow-card: 0 1px 2px 0 hsl(0 0% 0% / 0.4);
+    --shadow-md: 0 8px 24px -10px hsl(0 0% 0% / 0.6);
+    --shadow-lg: 0 24px 60px -16px hsl(0 0% 0% / 0.75);
+    --shadow-card: 0 0 0 1px hsl(0 0% 100% / 0.045);
 
-    --sidebar-background: 240 7% 5%;
+    --nav-active: 240 5% 15%;
+    --nav-active-foreground: 0 0% 100%;
+
+    --sidebar-background: 240 6% 7%;
     --sidebar-foreground: 240 5% 66%;
-    --sidebar-primary: 250 78% 68%;
-    --sidebar-primary-foreground: 240 12% 8%;
+    --sidebar-primary: 0 0% 97%;
+    --sidebar-primary-foreground: 240 9% 8%;
     --sidebar-accent: 240 5% 12%;
-    --sidebar-accent-foreground: 240 6% 93%;
-    --sidebar-border: 240 5% 13%;
-    --sidebar-ring: 250 78% 68%;
-    --sidebar-muted: 240 5% 54%;
+    --sidebar-accent-foreground: 240 5% 94%;
+    --sidebar-border: 240 5% 12%;
+    --sidebar-ring: 250 85% 72%;
+    --sidebar-muted: 240 5% 52%;
     color-scheme: dark;
   }
 }
@@ -198,12 +215,12 @@
 
 @layer components {
   /* Compat aliases — used across pages, maps to new tokens */
-  .glass-card { @apply rounded-xl border border-border bg-card; }
-  .stat-card { @apply rounded-xl border border-border bg-card p-5; }
-  .stat-card-highlight { @apply rounded-xl border border-primary/25 bg-card p-5; }
-  .filter-card { @apply rounded-xl border border-border bg-card p-4; }
+  .glass-card { @apply rounded-2xl border border-transparent bg-card shadow-card; }
+  .stat-card { @apply rounded-2xl border border-transparent bg-card p-5 shadow-card; }
+  .stat-card-highlight { @apply rounded-2xl bg-primary p-5 text-primary-foreground; }
+  .filter-card { @apply rounded-2xl border border-transparent bg-card p-4 shadow-card; }
   .quick-action-btn { @apply flex min-h-[44px] w-full items-center gap-3 rounded-md border border-border bg-card px-4 py-2.5 text-sm font-medium transition-colors hover:bg-muted; }
-  .page-heading { @apply border-b border-border pb-5; }
+  .page-heading { @apply pb-5; }
   .page-heading > div { @apply flex-wrap; }
   .workspace { letter-spacing: -0.003em; font-variant-numeric: tabular-nums; }
   .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum", "zero" 0; letter-spacing: -0.01em; }
@@ -220,14 +237,14 @@
   .workspace-main :where(.glass-card) > :where(.glass-card) { box-shadow: none; }
   .workspace-main :where(input, textarea, select) { scroll-margin-top: 90px; }
   .workspace-main .stat-card :where(.text-2xl, .text-3xl) { @apply font-semibold; }
-  .workspace-main :where(.rounded-xl, .rounded-2xl, .rounded-3xl).border { border-radius: var(--radius); }
-  .workspace-main :where(.bg-card, .bg-white).border { border-color: hsl(var(--border)); }
+  .workspace-main :where(.rounded-lg, .rounded-xl).border:where(.bg-card) { border-radius: 1rem; }
+  .workspace-main :where(.bg-card, .bg-white).border { border-color: transparent; box-shadow: var(--shadow-card); }
 
   .sidebar-item { @apply flex min-h-[44px] items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-muted; }
   .sidebar-item-active { @apply bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground; }
   .sidebar-section-label { @apply px-3 py-2 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider; }
 
-  .status-badge { @apply px-2 py-0.5 rounded-md text-xs font-medium inline-flex items-center justify-center; }
+  .status-badge { @apply px-2 py-0.5 rounded-full text-xs font-medium inline-flex items-center justify-center; }
   .status-vip { @apply bg-primary/10 text-primary; }
   .status-regular { @apply bg-success/10 text-success; }
   .status-new { @apply bg-info/10 text-info; }
@@ -252,13 +269,13 @@
   .btn-outline-primary { @apply border border-border hover:border-primary hover:text-primary transition-colors; }
 
   /* Pill tabs */
-  .pill-tab { @apply px-4 py-2.5 rounded-md text-sm font-medium transition-colors min-h-[44px] whitespace-nowrap; }
+  .pill-tab { @apply px-4 py-2.5 rounded-full text-sm font-medium transition-colors min-h-[44px] whitespace-nowrap; }
   .pill-tab-active { @apply bg-primary text-primary-foreground; }
   .pill-tab-inactive { @apply bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground; }
 
   /* Segmented control */
-  .segmented-control { @apply inline-flex gap-0.5 rounded-lg border border-border bg-muted p-1; }
-  .segmented-item { @apply min-h-[40px] rounded-md px-4 py-2 text-sm font-medium transition-colors; }
+  .segmented-control { @apply inline-flex gap-0.5 rounded-full bg-muted p-1; }
+  .segmented-item { @apply min-h-[36px] rounded-full px-4 py-2 text-sm font-medium transition-colors; }
   .segmented-item-active { @apply bg-card text-foreground shadow-sm; }
   .segmented-item-inactive { @apply text-muted-foreground hover:text-foreground; }
 
@@ -328,4 +345,18 @@
     min-height: 44px;
     min-width: 44px;
   }
+}
+
+@layer components {
+  /* The one inverted surface per screen: ink in light mode, a lifted graphite in dark. */
+  .ink-card {
+    background: radial-gradient(120% 90% at 100% 0%, hsl(250 60% 40% / 0.35), transparent 55%), linear-gradient(180deg, #19191c, #0d0d0f);
+    color: #f4f4f6;
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.08), 0 18px 40px -18px hsl(240 20% 8% / 0.55);
+  }
+  .dark .ink-card {
+    background: radial-gradient(120% 90% at 100% 0%, hsl(250 70% 55% / 0.22), transparent 60%), linear-gradient(180deg, #1b1b1f, #121215);
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.07), 0 0 0 1px hsl(0 0% 100% / 0.06);
+  }
+  .surface { @apply rounded-2xl bg-card shadow-card; }
 }

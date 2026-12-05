@@ -3,10 +3,10 @@
 // command bar, header title and route guards all read from here.
 
 import {
-  BarChart3, Bot, Boxes, IndianRupee, LayoutGrid, Link2, MessageSquareWarning,
-  Package, PackageCheck, RotateCcw, Settings, ShoppingCart, Store, TrendingUp,
-  Truck, TriangleAlert, UserCheck, UserCog, Users, type LucideIcon,
-} from 'lucide-react';
+  IconAnalytics, IconApprovals, IconCatalogue, IconChannels, IconCoach, IconCustomers, IconEmployees,
+  IconFeedback, IconFinance, IconFulfillment, IconGrowth, IconHub, IconInventory, IconNdr, IconOrders,
+  IconReturns, IconSettings, IconShipping, IconStores, type PhosphorIcon,
+} from '@/components/icons';
 import type { TaskGroup, TaskKind } from '@/lib/workQueue';
 
 export type Role = 'admin' | 'manager' | 'sales' | 'operations' | 'finance' | 'viewer';
@@ -15,7 +15,7 @@ const ALL: Role[] = ['admin', 'manager', 'sales', 'operations', 'finance', 'view
 export interface NavEntry {
   path: string;
   label: string;
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   roles: Role[];
   /** Which queue count to show beside the item. */
   badge?: { group?: TaskGroup; kinds?: TaskKind[] };
@@ -32,40 +32,40 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Workspace',
     items: [
-      { path: '/demo/dashboard', label: 'Hub', icon: LayoutGrid, roles: ALL, exact: true },
-      { path: '/demo/orders', label: 'Orders', icon: ShoppingCart, roles: ['admin', 'manager', 'sales', 'operations'], badge: { kinds: ['dispatch', 'cod_confirm'] } },
-      { path: '/demo/catalogue', label: 'Catalogue', icon: Package, roles: ['admin', 'manager', 'sales', 'operations'] },
-      { path: '/demo/inventory', label: 'Inventory', icon: Boxes, roles: ['admin', 'manager', 'operations'], badge: { group: 'stock' } },
-      { path: '/demo/customers', label: 'Customers', icon: Users, roles: ['admin', 'manager', 'sales'] },
+      { path: '/demo/dashboard', label: 'Hub', icon: IconHub, roles: ALL, exact: true },
+      { path: '/demo/orders', label: 'Orders', icon: IconOrders, roles: ['admin', 'manager', 'sales', 'operations'], badge: { kinds: ['dispatch', 'cod_confirm'] } },
+      { path: '/demo/catalogue', label: 'Catalogue', icon: IconCatalogue, roles: ['admin', 'manager', 'sales', 'operations'] },
+      { path: '/demo/inventory', label: 'Inventory', icon: IconInventory, roles: ['admin', 'manager', 'operations'], badge: { group: 'stock' } },
+      { path: '/demo/customers', label: 'Customers', icon: IconCustomers, roles: ['admin', 'manager', 'sales'] },
     ],
   },
   {
     label: 'Operations',
     items: [
-      { path: '/demo/fulfillment', label: 'Fulfillment', icon: Truck, roles: ['admin', 'manager', 'sales', 'operations'] },
-      { path: '/demo/shipping', label: 'Shipping', icon: PackageCheck, roles: ['admin', 'manager', 'operations'] },
-      { path: '/demo/ndr', label: 'NDR', icon: TriangleAlert, roles: ['admin', 'manager', 'operations'], badge: { kinds: ['ndr'] } },
-      { path: '/demo/returns', label: 'Returns', icon: RotateCcw, roles: ['admin', 'manager', 'sales', 'operations'], badge: { kinds: ['return'] } },
+      { path: '/demo/fulfillment', label: 'Fulfillment', icon: IconFulfillment, roles: ['admin', 'manager', 'sales', 'operations'] },
+      { path: '/demo/shipping', label: 'Shipping', icon: IconShipping, roles: ['admin', 'manager', 'operations'] },
+      { path: '/demo/ndr', label: 'NDR', icon: IconNdr, roles: ['admin', 'manager', 'operations'], badge: { kinds: ['ndr'] } },
+      { path: '/demo/returns', label: 'Returns', icon: IconReturns, roles: ['admin', 'manager', 'sales', 'operations'], badge: { kinds: ['return'] } },
     ],
   },
   {
     label: 'Business',
     items: [
-      { path: '/demo/finance', label: 'Finance', icon: IndianRupee, roles: ['admin', 'finance'], badge: { group: 'cash' } },
-      { path: '/demo/analytics', label: 'Analytics', icon: BarChart3, roles: ['admin', 'manager', 'finance'] },
-      { path: '/demo/growth', label: 'Growth', icon: TrendingUp, roles: ALL },
-      { path: '/demo/feedback', label: 'Feedback', icon: MessageSquareWarning, roles: ALL },
-      { path: '/demo/ai-coach', label: 'AI Coach', icon: Bot, roles: ['admin', 'sales'] },
+      { path: '/demo/finance', label: 'Finance', icon: IconFinance, roles: ['admin', 'finance'], badge: { group: 'cash' } },
+      { path: '/demo/analytics', label: 'Analytics', icon: IconAnalytics, roles: ['admin', 'manager', 'finance'] },
+      { path: '/demo/growth', label: 'Growth', icon: IconGrowth, roles: ALL },
+      { path: '/demo/feedback', label: 'Feedback', icon: IconFeedback, roles: ALL },
+      { path: '/demo/ai-coach', label: 'AI Coach', icon: IconCoach, roles: ['admin', 'sales'] },
     ],
   },
   {
     label: 'Admin',
     items: [
-      { path: '/demo/employees', label: 'Employees', icon: UserCog, roles: ['admin', 'manager'] },
-      { path: '/demo/admin', label: 'Stores', icon: Store, roles: ['admin'], exact: true },
-      { path: '/demo/admin/approvals', label: 'Approvals', icon: UserCheck, roles: ['admin'] },
-      { path: '/demo/channels', label: 'Channels', icon: Link2, roles: ['admin'] },
-      { path: '/demo/settings', label: 'Settings', icon: Settings, roles: ['admin'] },
+      { path: '/demo/employees', label: 'Employees', icon: IconEmployees, roles: ['admin', 'manager'] },
+      { path: '/demo/admin', label: 'Stores', icon: IconStores, roles: ['admin'], exact: true },
+      { path: '/demo/admin/approvals', label: 'Approvals', icon: IconApprovals, roles: ['admin'] },
+      { path: '/demo/channels', label: 'Channels', icon: IconChannels, roles: ['admin'] },
+      { path: '/demo/settings', label: 'Settings', icon: IconSettings, roles: ['admin'] },
     ],
   },
 ];

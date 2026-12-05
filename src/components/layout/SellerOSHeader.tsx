@@ -9,7 +9,7 @@ import { HelpSheet } from './HelpSheet';
 import { brand } from '@/config/brand';
 import { BrandMark } from '@/components/BrandMark';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { Menu, Plus, Search } from 'lucide-react';
+import { IconMenu, IconPlus, IconSearch } from '@/components/icons';
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { SellerOSMoreMenu } from './SellerOSMoreMenu';
@@ -18,7 +18,8 @@ import { can, pageTitle } from '@/config/navigation';
 import { openCommandBar } from '@/lib/commandBar';
 import { preloadPage } from '@/routes/pages';
 
-export const iconButton = 'relative inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+/** Round, raised icon buttons used across the header. */
+export const iconButton = 'relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-card text-foreground shadow-card transition-[background-color,transform] hover:bg-raised active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 export function SellerOSHeader() {
   const { t } = useTranslation();
@@ -31,7 +32,6 @@ export function SellerOSHeader() {
   const [isOnline, setIsOnline] = useState(true);
   const [pendingOrders, setPendingOrders] = useState(0);
 
-  // Incoming-order count published by IncomingOrderAlert.
   useEffect(() => {
     const handler = (e: Event) => setPendingOrders((e as CustomEvent).detail as number);
     window.addEventListener('seecen-pending-orders', handler);
@@ -45,41 +45,37 @@ export function SellerOSHeader() {
   const showNewOrder = can(role, '/demo/orders/new') && !['/demo/orders/new', '/demo/orders'].includes(path);
 
   return (
-    <header className="workspace-header sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-background/85 px-3 backdrop-blur-md md:px-8 xl:px-10">
-      <div className="flex min-w-0 flex-1 items-center gap-2">
-        {isMobile && <BrandMark className="h-7 w-7 min-w-7 rounded-md" />}
-        <button
-          type="button"
-          onClick={() => setStoreStatusOpen(true)}
-          aria-label="Open store status"
-          className="-ml-1.5 flex h-9 min-w-0 items-center gap-2 rounded-md px-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <span aria-hidden="true" className={isOnline ? 'h-1.5 w-1.5 shrink-0 rounded-full bg-success' : 'h-1.5 w-1.5 shrink-0 rounded-full bg-subtle'} />
-          <span className="truncate">{currentStore?.name || brand.name}</span>
-          <span className="sr-only">{isOnline ? t('Online') : t('Offline')}</span>
-        </button>
-        {title && !isMobile && (
-          <>
-            <span aria-hidden="true" className="text-border-strong">/</span>
-            <span className="truncate text-sm font-medium text-foreground">{t(title)}</span>
-          </>
-        )}
+    <header className="workspace-header sticky top-0 z-30 flex h-[72px] shrink-0 items-center justify-between gap-3 bg-background/80 px-4 backdrop-blur-xl md:px-8 xl:px-10">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        {isMobile && <BrandMark className="h-8 w-8 min-w-8 rounded-[10px]" />}
+        <div className="min-w-0">
+          {!isMobile && title && <p className="truncate text-[17px] font-semibold tracking-[-0.02em] text-foreground">{t(title)}</p>}
+          <button type="button" onClick={() => setStoreStatusOpen(true)} aria-label="Open store status"
+            className="-mx-1 flex min-w-0 items-center gap-1.5 rounded-md px-1 text-[13px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <span aria-hidden="true" className="relative flex h-2 w-2">
+              {isOnline && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-40 motion-reduce:hidden" />}
+              <span className={isOnline ? 'relative h-2 w-2 rounded-full bg-success' : 'relative h-2 w-2 rounded-full bg-subtle'} />
+            </span>
+            <span className={isMobile ? 'truncate text-[15px] font-semibold text-foreground' : 'truncate'}>{currentStore?.name || brand.name}</span>
+            <span className="sr-only">{isOnline ? t('Online') : t('Offline')}</span>
+          </button>
+        </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-2">
         {isMobile && (
           <button type="button" onClick={openCommandBar} aria-label="Search" className={iconButton}>
-            <Search className="h-[18px] w-[18px]" strokeWidth={1.6} />
+            <IconSearch className="h-[18px] w-[18px]" />
           </button>
         )}
         {!isMobile && <HelpSheet />}
         <DemoModeControl compact={isMobile} />
         <NotificationsDropdown />
         {showNewOrder && !isMobile && (
-          <Button asChild size="sm" className="ml-2 h-8 gap-1.5 px-3 text-[13px]">
+          <Button asChild className="ml-1 gap-1.5">
             <Link to="/demo/orders/new" onMouseEnter={() => preloadPage('/demo/orders/new')}>
-              <Plus className="h-3.5 w-3.5" strokeWidth={2} />{t('New order')}
-              {pendingOrders > 0 && <span className="num ml-0.5 rounded bg-primary-foreground/20 px-1 text-[11px]">{pendingOrders}</span>}
+              <IconPlus className="h-4 w-4" weight="bold" />{t('New order')}
+              {pendingOrders > 0 && <span className="num ml-0.5 rounded-full bg-white/20 px-1.5 text-[11px]">{pendingOrders}</span>}
             </Link>
           </Button>
         )}
@@ -87,7 +83,7 @@ export function SellerOSHeader() {
           <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
             <SheetTrigger asChild>
               <button type="button" aria-label="Open navigation" className={iconButton}>
-                <Menu className="h-[18px] w-[18px]" strokeWidth={1.6} />
+                <IconMenu className="h-[18px] w-[18px]" />
               </button>
             </SheetTrigger>
             <SheetContent side="right" className="w-[300px] p-0">
@@ -99,12 +95,7 @@ export function SellerOSHeader() {
         )}
       </div>
 
-      <StoreStatusDrawer
-        open={storeStatusOpen}
-        onOpenChange={setStoreStatusOpen}
-        isOnline={isOnline}
-        onToggleOnline={() => setIsOnline(!isOnline)}
-      />
+      <StoreStatusDrawer open={storeStatusOpen} onOpenChange={setStoreStatusOpen} isOnline={isOnline} onToggleOnline={() => setIsOnline(!isOnline)} />
     </header>
   );
 }

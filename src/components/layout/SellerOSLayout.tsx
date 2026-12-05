@@ -1,5 +1,5 @@
 import { ReactNode, createContext, useContext } from 'react';
-import { SellerOSSidebar } from './SellerOSSidebar';
+import { SellerOSSidebar, SIDEBAR_NARROW, SIDEBAR_WIDE } from './SellerOSSidebar';
 import { SellerOSHeader } from './SellerOSHeader';
 import { SellerOSBottomNav } from './SellerOSBottomNav';
 import { WarningBannerSystem } from './WarningBannerSystem';
@@ -23,15 +23,15 @@ function Frame({ children }: { children: ReactNode }) {
       <a href="#workspace-main" className="sr-only fixed left-4 top-3 z-[100] rounded-md bg-foreground px-4 py-3 text-sm text-background focus:not-sr-only">Skip to content</a>
       {!isMobile && <SellerOSSidebar />}
 
-      <div className={cn(
-        'flex min-h-dvh min-w-0 flex-col transition-[margin] duration-200 ease-out motion-reduce:transition-none',
-        isMobile ? 'ml-0' : collapsed ? 'ml-[60px]' : 'ml-[232px]',
-      )}>
+      <div
+        className="flex min-h-dvh min-w-0 flex-col transition-[margin] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+        style={{ marginLeft: isMobile ? 0 : (collapsed ? SIDEBAR_NARROW : SIDEBAR_WIDE) + 12 }}
+      >
         <SellerOSHeader />
         <WarningBannerSystem />
         <main id="workspace-main" tabIndex={-1} className={cn(
           'workspace-main min-w-0 flex-1 outline-none',
-          isMobile ? 'px-4 pb-[calc(84px+env(safe-area-inset-bottom))] pt-5' : 'px-8 pb-12 pt-7 xl:px-10',
+          isMobile ? 'px-4 pb-[calc(104px+env(safe-area-inset-bottom))] pt-2' : 'px-8 pb-12 pt-2 xl:px-10',
         )}>
           <div className="workspace-content">{children}</div>
         </main>
