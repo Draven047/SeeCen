@@ -1246,7 +1246,7 @@ export default function CreateOrder() {
 
               {/* QR Code — show for pending */}
               {paymentStatus === 'pending_payment' && qrCodeUrl && (
-                <div className="p-4 bg-white rounded-lg inline-block">
+                <div className="p-4 bg-card rounded-lg inline-block">
                   <img src={qrCodeUrl} alt="Payment QR Code" className="w-48 h-48" />
                   <p className="text-xs text-center mt-2 text-muted-foreground">
                     Scan to pay ₹{Math.round(total).toLocaleString()}

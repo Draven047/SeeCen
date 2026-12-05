@@ -280,7 +280,7 @@ export default function AICoachPage() {
               </Badge>
             </div>
             <p className="text-xs font-bold uppercase tracking-normal text-muted-foreground">Daily selling intelligence</p>
-            <h1 className="mt-1 text-4xl font-semibold tracking-normal text-[#17191c]">AI Sales Coach</h1>
+            <h1 className="mt-1 text-4xl font-semibold tracking-normal text-foreground">AI Sales Coach</h1>
             <p className="mt-2 text-sm font-medium text-muted-foreground">
               Your intelligent daily partner for sales success
             </p>

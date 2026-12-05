@@ -44,7 +44,7 @@ export function SegmentedControl<T extends string>({
             <motion.span
               aria-hidden="true"
               layoutId={`segment-${id}`}
-              className="absolute inset-0 -z-10 rounded-md border border-black/5 bg-white shadow-sm"
+              className="absolute inset-0 -z-10 rounded-md border border-border bg-card shadow-sm"
               transition={{
                 duration: reduced ? 0 : 0.22,
                 ease: [0.16, 1, 0.3, 1],

@@ -15,7 +15,9 @@ export interface HubOrder {
 }
 
 export type HubPeriod = 'today' | '7d' | '30d' | 'all';
-const openStatuses = new Set(['new', 'pending', 'unfulfilled', 'accepted', 'picking', 'packed', 'ready', 'pickup_scheduled', 'handover', 'in_transit', 'partial_fulfilled', 'partially_fulfilled']);
+// "Open" means the store still has work to do. Parcels already with the
+// courier are tracked separately as in transit.
+const openStatuses = new Set(['new', 'pending', 'unfulfilled', 'accepted', 'picking', 'packed', 'ready', 'partial_fulfilled', 'partially_fulfilled']);
 
 export function isValidOrder(order: HubOrder) {
   return !order.is_voided && !['cancelled', 'declined', 'voided'].includes(order.status || '') && !['cancelled', 'declined'].includes(order.fulfillment_status || '');

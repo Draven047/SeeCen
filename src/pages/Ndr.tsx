@@ -173,7 +173,7 @@ export default function Ndr() {
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-normal text-muted-foreground">{t('Delivery exceptions')}</p>
-              <h1 className="mt-1 text-4xl font-semibold tracking-normal text-[#17191c]">{t('NDR Workbench')}</h1>
+              <h1 className="mt-1 text-4xl font-semibold tracking-normal text-foreground">{t('NDR Workbench')}</h1>
               <p className="mt-2 text-sm text-muted-foreground">
                 Failed deliveries for {currentStore?.name || 'your store'} — act before they turn into returns.
               </p>

@@ -22,7 +22,10 @@ export function DemoModeControl({ compact = false }: { compact?: boolean }) {
   if (!isDemoMode) return null;
 
   const reopenWizard = () => {
-    try { localStorage.removeItem(SETUP_MARKER_KEY); } catch { /* noop */ }
+    try {
+      localStorage.removeItem(SETUP_MARKER_KEY);
+      sessionStorage.setItem('seecen-setup-requested', '1');
+    } catch { /* noop */ }
     window.location.reload();
   };
 
@@ -45,15 +48,15 @@ export function DemoModeControl({ compact = false }: { compact?: boolean }) {
           type="button"
           aria-label="About demo mode"
           title="About demo mode"
-          className={`flex min-h-[44px] items-center gap-1.5 rounded-full bg-white text-xs font-bold text-[#563ed5] shadow-[0_14px_36px_-30px_rgba(15,23,42,0.65)] transition-transform hover:scale-[1.02] ${compact ? 'w-11 justify-center' : 'px-3.5'}`}
+          className={`inline-flex h-9 items-center gap-1.5 rounded-md text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${compact ? 'w-9 justify-center' : 'px-2.5'}`}
         >
-          <FlaskConical className="h-4 w-4" />
-          {!compact && 'Demo'}
+          <FlaskConical className="h-4 w-4" strokeWidth={1.6} />
+          {!compact && 'Sample store'}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 rounded-3xl border-black/[0.06] bg-white p-4 shadow-[0_24px_60px_-30px_rgba(15,23,42,0.45)]">
-        <p className="text-sm font-bold text-[#17191c]">{t('Demo sandbox')}</p>
-        <p className="mt-2 text-xs font-medium leading-5 text-[#777e87]">
+      <PopoverContent align="end" className="w-72 rounded-xl p-4">
+        <p className="text-sm font-bold text-foreground">{t('Demo sandbox')}</p>
+        <p className="mt-2 text-xs font-medium leading-5 text-muted-foreground">
           You are browsing {brand.name}&apos;s built-in demo. Data is seeded in your
           browser and saved locally, so your changes survive refreshes. Connect
           your own Supabase project to run it for real — see SELF_HOSTING.md in
@@ -61,7 +64,7 @@ export function DemoModeControl({ compact = false }: { compact?: boolean }) {
         </p>
 
         <div className="mt-3">
-          <p className="text-[10px] font-black uppercase tracking-normal text-[#9aa0a8]">{t('Language')}</p>
+          <p className="text-[10px] font-black uppercase tracking-normal text-subtle">{t('Language')}</p>
           <div className="mt-1.5 grid grid-cols-3 gap-1">
             {LANGUAGE_OPTIONS.map((lang) => (
               <button
@@ -70,8 +73,8 @@ export function DemoModeControl({ compact = false }: { compact?: boolean }) {
                 onClick={() => setLanguage(lang.code)}
                 className={
                   i18n.language === lang.code
-                    ? 'min-h-[32px] rounded-full bg-[#563ed5] px-2 text-[11px] font-bold text-white'
-                    : 'min-h-[32px] rounded-full bg-[#f4f5f2] px-2 text-[11px] font-bold text-[#5e656f] hover:text-[#17191c]'
+                    ? 'min-h-[32px] rounded-md bg-primary px-2 text-[11px] font-bold text-white'
+                    : 'min-h-[32px] rounded-md bg-muted px-2 text-[11px] font-bold text-muted-foreground hover:text-foreground'
                 }
               >
                 {lang.label}
@@ -84,7 +87,7 @@ export function DemoModeControl({ compact = false }: { compact?: boolean }) {
           <button
             type="button"
             onClick={() => install()}
-            className="mt-4 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full border border-[#563ed5]/30 bg-[#563ed5]/5 px-4 text-xs font-bold text-[#563ed5] transition-colors hover:bg-[#563ed5]/10"
+            className="mt-4 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-4 text-xs font-bold text-primary transition-colors hover:bg-primary/10"
           >
             <MonitorDown className="h-3.5 w-3.5" />
             {t('Install SeeCen as an app')}
@@ -94,7 +97,7 @@ export function DemoModeControl({ compact = false }: { compact?: boolean }) {
         <button
           type="button"
           onClick={reopenWizard}
-          className="mt-2 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full bg-[#f4f5f2] px-4 text-xs font-bold text-[#30343a] transition-colors hover:text-[#17191c]"
+          className="mt-2 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-md bg-muted px-4 text-xs font-bold text-foreground transition-colors hover:text-foreground"
         >
           <Store className="h-3.5 w-3.5" />
           {t('Set up my own store')}
@@ -103,7 +106,7 @@ export function DemoModeControl({ compact = false }: { compact?: boolean }) {
         <button
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent('seecen-simulate-order'))}
-          className="mt-4 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full bg-[#563ed5] px-4 text-xs font-bold text-white transition-colors hover:bg-[#4a35b8]"
+          className="mt-4 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-xs font-bold text-white transition-colors hover:bg-primary/90"
         >
           <ShoppingBag className="h-3.5 w-3.5" />
           {t('Simulate incoming order')}
@@ -113,7 +116,7 @@ export function DemoModeControl({ compact = false }: { compact?: boolean }) {
           <button
             type="button"
             onClick={() => downloadBackup()}
-            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#f4f5f2] px-3 text-xs font-bold text-[#30343a] transition-colors hover:text-[#17191c]"
+            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-md bg-muted px-3 text-xs font-bold text-foreground transition-colors hover:text-foreground"
           >
             <Download className="h-3.5 w-3.5" />
             {t('Export backup')}
@@ -121,7 +124,7 @@ export function DemoModeControl({ compact = false }: { compact?: boolean }) {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#f4f5f2] px-3 text-xs font-bold text-[#30343a] transition-colors hover:text-[#17191c]"
+            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-md bg-muted px-3 text-xs font-bold text-foreground transition-colors hover:text-foreground"
           >
             <Upload className="h-3.5 w-3.5" />
             {t('Import backup')}
@@ -146,8 +149,8 @@ export function DemoModeControl({ compact = false }: { compact?: boolean }) {
           }}
           className={
             confirming
-              ? 'mt-2 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full bg-[#c2352b] px-4 text-xs font-bold text-white transition-colors'
-              : 'mt-2 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full bg-[#17191c] px-4 text-xs font-bold text-white transition-colors hover:bg-[#2b2f35]'
+              ? 'mt-2 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-md bg-[#c2352b] px-4 text-xs font-bold text-white transition-colors'
+              : 'mt-2 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-md bg-foreground px-4 text-xs font-bold text-background transition-colors hover:bg-foreground/90'
           }
         >
           <RotateCcw className="h-3.5 w-3.5" />

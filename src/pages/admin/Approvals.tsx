@@ -192,7 +192,7 @@ export default function Approvals() {
             </div>
             <div>
               <p className="text-xs font-bold uppercase tracking-normal text-muted-foreground">Access control</p>
-              <h1 className="mt-1 text-4xl font-semibold tracking-normal text-[#17191c]">Account Approvals</h1>
+              <h1 className="mt-1 text-4xl font-semibold tracking-normal text-foreground">Account Approvals</h1>
               <p className="text-muted-foreground text-sm">
                 {pendingCount > 0
                   ? `${pendingCount} pending approval${pendingCount > 1 ? 's' : ''}`

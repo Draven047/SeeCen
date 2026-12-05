@@ -772,7 +772,7 @@ export default function Orders() {
                 placeholder={t('Search order or customer')}
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="h-11 rounded-md bg-white pl-9 pr-11 text-base md:text-sm"
+                className="h-11 rounded-md bg-card pl-9 pr-11 text-base md:text-sm"
               />
               {search && <button type="button" aria-label="Clear search" className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-primary" onClick={() => setSearch('')}><X className="h-4 w-4" /></button>}
             </div>

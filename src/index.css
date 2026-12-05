@@ -2,66 +2,78 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Loading shapes preserve the destination layout; only their luminance changes. */
-.page-skeleton .loading-block {
-  animation: loading-breathe 1.8s ease-in-out infinite;
+/* One loading style everywhere: a quiet luminance breathe on shapes that
+   match the destination layout. */
+.page-skeleton .loading-block,
+.sk {
+  animation: loading-breathe 1.6s ease-in-out infinite;
 }
+.sk { @apply rounded bg-muted; }
+
+/* A skeleton that lasts under a fifth of a second is just a flash, so it
+   stays invisible until a load is slow enough to deserve one. */
+.page-skeleton { animation: skeleton-reveal .25s ease-out .18s both; }
+@keyframes skeleton-reveal { from { opacity: 0; } to { opacity: 1; } }
 
 @keyframes loading-breathe {
-  0%, 100% { opacity: .65; }
+  0%, 100% { opacity: .55; }
   50% { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .page-skeleton .loading-block { animation: none; }
+  .page-skeleton, .page-skeleton .loading-block, .sk { animation: none; }
 }
 
 @layer base {
   :root {
-    /* Neutral surfaces; color is reserved for actions and operational state. */
-    --background: 240 5% 98%;
-    --foreground: 240 6% 10%;
+    /* Neutral surfaces carry the interface. Purple marks the primary action
+       and the current selection; status hues mark operational state. */
+    --background: 240 9% 98.5%;
+    --foreground: 240 10% 7%;
 
     --card: 0 0% 100%;
-    --card-foreground: 220 20% 14%;
+    --card-foreground: 240 10% 7%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 220 20% 14%;
+    --popover-foreground: 240 10% 7%;
 
     --primary: 250 65% 54%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 240 5% 96%;
-    --secondary-foreground: 220 14% 28%;
+    --secondary: 240 6% 95.5%;
+    --secondary-foreground: 240 8% 18%;
 
-    --muted: 240 5% 95%;
-    --muted-foreground: 240 4% 42%;
+    --muted: 240 6% 95.5%;
+    --muted-foreground: 240 4% 40%;
+    --subtle-foreground: 240 4% 56%;
 
-    --accent: 249 58% 96%;
-    --accent-foreground: 249 65% 44%;
+    --accent: 250 60% 96.5%;
+    --accent-foreground: 250 62% 44%;
 
-    --destructive: 0 72% 51%;
+    --destructive: 2 72% 46%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 158 64% 30%;
+    --success: 156 68% 26%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 30 90% 36%;
-    --warning-foreground: 20 14% 8%;
+    --warning: 30 88% 34%;
+    --warning-foreground: 0 0% 100%;
 
-    --info: 210 90% 56%;
+    --info: 214 78% 44%;
     --info-foreground: 0 0% 100%;
 
-    --border: 220 10% 90%;
-    --input: 220 10% 90%;
+    --border: 240 7% 90.5%;
+    --border-strong: 240 6% 82%;
+    --input: 240 7% 88%;
     --ring: 250 65% 54%;
 
     --chart-1: 250 65% 54%;
-    --chart-2: 152 60% 40%;
-    --chart-3: 38 92% 50%;
-    --chart-4: 0 72% 51%;
-    --chart-5: 210 90% 56%;
-    --chart-6: 280 60% 55%;
+    --chart-2: 156 58% 36%;
+    --chart-3: 32 88% 46%;
+    --chart-4: 2 72% 50%;
+    --chart-5: 214 78% 48%;
+    --chart-6: 280 52% 52%;
+    --chart-ghost: 240 6% 86%;
 
     --radius: 0.5rem;
     --motion-fast: 120ms;
@@ -71,90 +83,100 @@
     --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 
     /* Status semantic tokens */
-    --status-new: 210 90% 56%;
-    --status-processing: 38 92% 50%;
+    --status-new: 214 78% 44%;
+    --status-processing: 32 88% 40%;
     --status-shipped: 250 65% 54%;
-    --status-delivered: 152 60% 40%;
-    --status-cancelled: 0 72% 51%;
-    --status-rto: 25 95% 53%;
+    --status-delivered: 156 68% 28%;
+    --status-cancelled: 2 72% 46%;
+    --status-rto: 20 86% 42%;
 
-    /* Shadows — softer */
-    --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.03);
-    --shadow-md: 0 2px 8px -2px hsl(0 0% 0% / 0.05);
-    --shadow-lg: 0 4px 20px -4px hsl(0 0% 0% / 0.07);
-    --shadow-card: 0 1px 3px 0 hsl(0 0% 0% / 0.04), 0 1px 2px -1px hsl(0 0% 0% / 0.03);
+    --shadow-sm: 0 1px 2px 0 hsl(240 10% 10% / 0.04);
+    --shadow-md: 0 4px 12px -4px hsl(240 10% 10% / 0.08), 0 1px 2px hsl(240 10% 10% / 0.04);
+    --shadow-lg: 0 16px 40px -12px hsl(240 10% 10% / 0.16), 0 2px 6px hsl(240 10% 10% / 0.05);
+    --shadow-card: 0 1px 2px 0 hsl(240 10% 10% / 0.04);
 
     /* Sidebar */
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 220 14% 36%;
+    --sidebar-background: 240 8% 97%;
+    --sidebar-foreground: 240 5% 34%;
     --sidebar-primary: 250 65% 54%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 250 60% 96%;
-    --sidebar-accent-foreground: 250 65% 44%;
-    --sidebar-border: 220 13% 91%;
+    --sidebar-accent: 240 6% 92%;
+    --sidebar-accent-foreground: 240 10% 7%;
+    --sidebar-border: 240 7% 90.5%;
     --sidebar-ring: 250 65% 54%;
-    --sidebar-muted: 220 10% 46%;
+    --sidebar-muted: 240 4% 46%;
   }
 
   .dark {
-    --background: 220 20% 7%;
-    --foreground: 220 14% 92%;
+    --background: 240 7% 6.5%;
+    --foreground: 240 6% 93%;
 
-    --card: 220 18% 10%;
-    --card-foreground: 220 14% 92%;
+    --card: 240 6% 9%;
+    --card-foreground: 240 6% 93%;
 
-    --popover: 220 18% 9%;
-    --popover-foreground: 220 14% 92%;
+    --popover: 240 6% 10.5%;
+    --popover-foreground: 240 6% 93%;
 
-    --primary: 250 70% 65%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 250 78% 68%;
+    --primary-foreground: 240 12% 8%;
 
-    --secondary: 220 14% 16%;
-    --secondary-foreground: 220 14% 80%;
+    --secondary: 240 5% 14%;
+    --secondary-foreground: 240 6% 86%;
 
-    --muted: 220 14% 14%;
-    --muted-foreground: 220 10% 50%;
+    --muted: 240 5% 13%;
+    --muted-foreground: 240 5% 64%;
+    --subtle-foreground: 240 4% 48%;
 
-    --accent: 250 40% 18%;
-    --accent-foreground: 250 70% 75%;
+    --accent: 250 34% 17%;
+    --accent-foreground: 250 90% 82%;
 
-    --destructive: 0 62% 50%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 2 78% 62%;
+    --destructive-foreground: 240 12% 8%;
 
-    --success: 152 55% 38%;
-    --success-foreground: 0 0% 98%;
+    --success: 154 52% 52%;
+    --success-foreground: 240 12% 8%;
 
-    --warning: 38 92% 50%;
-    --warning-foreground: 20 14% 8%;
+    --warning: 36 90% 58%;
+    --warning-foreground: 240 12% 8%;
 
-    --info: 210 70% 50%;
-    --info-foreground: 0 0% 98%;
+    --info: 212 88% 68%;
+    --info-foreground: 240 12% 8%;
 
-    --border: 220 15% 18%;
-    --input: 220 15% 16%;
-    --ring: 250 70% 65%;
+    --border: 240 5% 15.5%;
+    --border-strong: 240 5% 24%;
+    --input: 240 5% 19%;
+    --ring: 250 78% 68%;
 
-    --status-new: 210 70% 50%;
-    --status-processing: 38 92% 50%;
-    --status-shipped: 250 70% 65%;
-    --status-delivered: 152 55% 38%;
-    --status-cancelled: 0 62% 50%;
-    --status-rto: 25 85% 50%;
+    --chart-1: 250 78% 68%;
+    --chart-2: 154 52% 52%;
+    --chart-3: 36 90% 58%;
+    --chart-4: 2 78% 62%;
+    --chart-5: 212 88% 68%;
+    --chart-6: 280 62% 70%;
+    --chart-ghost: 240 5% 22%;
 
-    --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.2);
-    --shadow-md: 0 4px 12px -2px hsl(0 0% 0% / 0.3);
-    --shadow-lg: 0 8px 30px -4px hsl(0 0% 0% / 0.4);
-    --shadow-card: 0 1px 3px 0 hsl(0 0% 0% / 0.3), 0 1px 2px -1px hsl(0 0% 0% / 0.2);
+    --status-new: 212 88% 68%;
+    --status-processing: 36 90% 58%;
+    --status-shipped: 250 78% 72%;
+    --status-delivered: 154 52% 52%;
+    --status-cancelled: 2 78% 62%;
+    --status-rto: 22 88% 62%;
 
-    --sidebar-background: 220 18% 9%;
-    --sidebar-foreground: 220 14% 75%;
-    --sidebar-primary: 250 70% 65%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 250 40% 18%;
-    --sidebar-accent-foreground: 250 70% 75%;
-    --sidebar-border: 220 15% 16%;
-    --sidebar-ring: 250 70% 65%;
-    --sidebar-muted: 220 10% 50%;
+    --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.4);
+    --shadow-md: 0 6px 16px -4px hsl(0 0% 0% / 0.5);
+    --shadow-lg: 0 20px 48px -12px hsl(0 0% 0% / 0.7);
+    --shadow-card: 0 1px 2px 0 hsl(0 0% 0% / 0.4);
+
+    --sidebar-background: 240 7% 5%;
+    --sidebar-foreground: 240 5% 66%;
+    --sidebar-primary: 250 78% 68%;
+    --sidebar-primary-foreground: 240 12% 8%;
+    --sidebar-accent: 240 5% 12%;
+    --sidebar-accent-foreground: 240 6% 93%;
+    --sidebar-border: 240 5% 13%;
+    --sidebar-ring: 250 78% 68%;
+    --sidebar-muted: 240 5% 54%;
+    color-scheme: dark;
   }
 }
 
@@ -165,7 +187,8 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-feature-settings: "cv11", "ss01";
+    font-feature-settings: "ss01", "cv11";
+    text-rendering: optimizeLegibility;
   }
   :focus-visible { outline-offset: 3px; }
   button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
@@ -173,19 +196,21 @@
 
 @layer components {
   /* Compat aliases — used across pages, maps to new tokens */
-  .glass-card { @apply rounded-lg border border-border bg-card shadow-sm; }
-  .stat-card { @apply rounded-lg border border-border bg-card p-5; }
-  .stat-card-highlight { @apply rounded-lg border border-primary/20 bg-card p-5; }
-  .filter-card { @apply rounded-lg border border-border bg-card p-4; }
+  .glass-card { @apply rounded-xl border border-border bg-card; }
+  .stat-card { @apply rounded-xl border border-border bg-card p-5; }
+  .stat-card-highlight { @apply rounded-xl border border-primary/25 bg-card p-5; }
+  .filter-card { @apply rounded-xl border border-border bg-card p-4; }
   .quick-action-btn { @apply flex min-h-[44px] w-full items-center gap-3 rounded-md border border-border bg-card px-4 py-2.5 text-sm font-medium transition-colors hover:bg-muted; }
   .page-heading { @apply border-b border-border pb-5; }
   .page-heading > div { @apply flex-wrap; }
-  .workspace { letter-spacing: 0; font-variant-numeric: tabular-nums; }
-  .workspace h1, .workspace .text-display { @apply text-2xl font-semibold leading-tight; letter-spacing: 0; }
-  .workspace h2, .workspace h3 { letter-spacing: 0; }
+  .workspace { letter-spacing: -0.003em; font-variant-numeric: tabular-nums; }
+  .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum", "zero" 0; letter-spacing: -0.01em; }
+  .eyebrow { @apply text-[11px] font-medium uppercase text-muted-foreground; letter-spacing: 0.06em; }
+  .workspace h1, .workspace .text-display { @apply text-[22px] font-semibold leading-tight; letter-spacing: -0.02em; }
+  .workspace h2, .workspace h3 { letter-spacing: -0.01em; }
   .workspace .page-heading p.uppercase { @apply mb-2 text-xs font-medium normal-case; letter-spacing: 0; }
   .workspace-content { @apply mx-auto w-full max-w-[1600px] min-w-0; }
-  /* PageTransition owns route entry; avoid stacking a second page fade. */
+  /* Pages appear in place; no stacked entry fades. */
   .workspace .animate-fade-in { animation: none; }
   .workspace-header button { box-shadow: none; }
   .workspace-header > div > button { @apply rounded-md; }
@@ -200,7 +225,7 @@
   .sidebar-item-active { @apply bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground; }
   .sidebar-section-label { @apply px-3 py-2 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider; }
 
-  .status-badge { @apply px-2.5 py-0.5 rounded-full text-xs font-medium inline-flex items-center justify-center; }
+  .status-badge { @apply px-2 py-0.5 rounded-md text-xs font-medium inline-flex items-center justify-center; }
   .status-vip { @apply bg-primary/10 text-primary; }
   .status-regular { @apply bg-success/10 text-success; }
   .status-new { @apply bg-info/10 text-info; }
@@ -251,22 +276,8 @@
   .empty-state-title { @apply text-sm font-medium text-foreground; }
   .empty-state-desc { @apply text-xs text-muted-foreground mt-1; }
 
-  /* Shimmer animation for loading states */
-  .animate-shimmer {
-    background: linear-gradient(
-      90deg,
-      hsl(var(--muted)) 0%,
-      hsl(var(--card)) 50%,
-      hsl(var(--muted)) 100%
-    );
-    background-size: 200% 100%;
-    animation: shimmer 2s infinite;
-  }
-
-  @keyframes shimmer {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
-  }
+  /* Legacy shimmer class maps to the single loading style. */
+  .animate-shimmer { @apply bg-muted; animation: loading-breathe 1.6s ease-in-out infinite; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -66,7 +66,7 @@ export default function Employees() {
                 <UserCog className="h-5 w-5" />
               </span>
               <p className="mt-4 text-xs font-bold uppercase tracking-normal text-muted-foreground">People operations</p>
-              <h1 className="mt-1 text-4xl font-semibold tracking-normal text-[#17191c]">Employees</h1>
+              <h1 className="mt-1 text-4xl font-semibold tracking-normal text-foreground">Employees</h1>
               <p className="text-muted-foreground text-sm mt-2">View and manage team members across stores</p>
             </div>
             <div className="grid grid-cols-2 gap-2 text-sm">
@@ -75,7 +75,7 @@ export default function Employees() {
                 <p className="text-2xl font-bold">{employees.length}</p>
                 <p className="text-xs font-medium">Team</p>
               </div>
-              <div className="rounded-2xl bg-[#17191c] px-4 py-3 text-white">
+              <div className="rounded-2xl bg-foreground px-4 py-3 text-background">
                 <ShieldCheck className="mb-1 h-4 w-4" />
                 <p className="text-2xl font-bold">{employees.filter(e => e.is_approved).length}</p>
                 <p className="text-xs font-medium">Active</p>

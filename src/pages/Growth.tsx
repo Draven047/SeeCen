@@ -236,7 +236,7 @@ export default function Growth() {
         <div className="flex items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-normal text-muted-foreground">Revenue campaigns</p>
-            <h1 className="mt-1 text-4xl font-semibold tracking-normal text-[#17191c]">Growth</h1>
+            <h1 className="mt-1 text-4xl font-semibold tracking-normal text-foreground">Growth</h1>
             <p className="text-sm text-muted-foreground mt-0.5">Run offers, boost sales & grow your store</p>
           </div>
           <Button size="sm" onClick={() => openCreate()} className="min-h-[44px] gap-1.5">

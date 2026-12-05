@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Bell, Check, Trash2, Package, AlertTriangle, Gift, X, UserCheck } from 'lucide-react';
@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { useWorkspace } from '@/hooks/useWorkspace';
+import type { QueueSummary } from '@/lib/workQueue';
 
 interface Notification {
   id: string;
@@ -42,34 +44,25 @@ function markLiveRead(ids: string[]) {
 }
 
 const LIVE_LINKS: Record<string, string> = {
-  sla: '/demo/orders',
+  sla: '/demo/orders?view=late',
   ndr: '/demo/ndr',
-  low_stock: '/demo/inventory',
-  returns: '/demo/returns',
+  cod_confirm: '/demo/orders?view=confirm',
+  cash: '/demo/finance?tab=cod',
+  low_stock: '/demo/inventory?filter=low',
+  returns: '/demo/returns?status=pending',
 };
 
-async function buildLiveNotifications(): Promise<Notification[]> {
+// Built from the shared work queue, so the bell always agrees with the Hub.
+function liveNotifications(summary: QueueSummary): Notification[] {
   const nowIso = new Date().toISOString();
-  const [ordersRes, invRes, returnsRes] = await Promise.all([
-    supabase.from('orders').select('fulfillment_status, sla_deadline'),
-    supabase.from('store_inventory').select('quantity, min_stock_level'),
-    supabase.from('return_requests').select('id').eq('status', 'pending'),
-  ]);
-  const orders = (ordersRes.data || []) as { fulfillment_status: string | null; sla_deadline: string | null }[];
-  const preDispatch = ['new', 'unfulfilled', 'pending', 'accepted', 'picking', 'packed', 'ready'];
-  const slaBreached = orders.filter(
-    (o) => preDispatch.includes(o.fulfillment_status || '') && o.sla_deadline && new Date(o.sla_deadline).getTime() < Date.now()
-  ).length;
-  const failedDeliveries = orders.filter((o) => o.fulfillment_status === 'failed_delivery').length;
-  const lowStock = ((invRes.data || []) as { quantity: number; min_stock_level: number | null }[])
-    .filter((r) => Number(r.quantity) <= Number(r.min_stock_level || 0)).length;
-  const pendingReturns = (returnsRes.data || []).length;
-
+  const lowStock = summary.byGroup.stock;
   const signals: { key: string; count: number; title: string; message: string }[] = [
-    { key: 'sla', count: slaBreached, title: 'Orders past SLA', message: `${slaBreached} order${slaBreached === 1 ? ' has' : 's have'} crossed the dispatch SLA.` },
-    { key: 'ndr', count: failedDeliveries, title: 'Failed deliveries', message: `${failedDeliveries} parcel${failedDeliveries === 1 ? '' : 's'} bounced — reattempt or confirm with the customer.` },
-    { key: 'low_stock', count: lowStock, title: 'Low stock', message: `${lowStock} SKU${lowStock === 1 ? ' is' : 's are'} at or below the minimum level.` },
-    { key: 'returns', count: pendingReturns, title: 'Returns to review', message: `${pendingReturns} return request${pendingReturns === 1 ? '' : 's'} awaiting a decision.` },
+    { key: 'sla', count: summary.overdueDispatch, title: 'Orders past dispatch time', message: `${summary.overdueDispatch} order${summary.overdueDispatch === 1 ? ' has' : 's have'} crossed the dispatch promise.` },
+    { key: 'ndr', count: summary.byKind.ndr, title: 'Failed deliveries', message: `${summary.byKind.ndr} parcel${summary.byKind.ndr === 1 ? '' : 's'} bounced — reattempt or confirm with the customer.` },
+    { key: 'cod_confirm', count: summary.byKind.cod_confirm, title: 'COD orders to confirm', message: `${summary.byKind.cod_confirm} risky cash order${summary.byKind.cod_confirm === 1 ? '' : 's'} should be confirmed before shipping.` },
+    { key: 'cash', count: summary.byKind.cod_late, title: 'COD remittance late', message: `${summary.byKind.cod_late} courier${summary.byKind.cod_late === 1 ? ' is' : 's are'} holding cash past the weekly cycle.` },
+    { key: 'low_stock', count: lowStock, title: 'Low stock', message: `${lowStock} product${lowStock === 1 ? ' is' : 's are'} at or below the minimum level.` },
+    { key: 'returns', count: summary.byKind.return, title: 'Returns to review', message: `${summary.byKind.return} return request${summary.byKind.return === 1 ? '' : 's'} awaiting a decision.` },
   ];
 
   const readSet = getLiveReadSet();
@@ -90,7 +83,15 @@ export function NotificationsDropdown() {
   const { t } = useTranslation();
   const { user, role } = useAuth();
   const navigate = useNavigate();
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [stored, setStored] = useState<Notification[]>([]);
+  const [liveRead, setLiveRead] = useState(0);
+  const { summary } = useWorkspace();
+  const live = useMemo(() => liveNotifications(summary), [summary, liveRead]); // eslint-disable-line react-hooks/exhaustive-deps
+  const notifications = useMemo(() => [...live, ...stored], [live, stored]);
+  const setNotifications = (update: (prev: Notification[]) => Notification[]) => {
+    setStored(prev => update(prev));
+    setLiveRead(n => n + 1);
+  };
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -98,21 +99,18 @@ export function NotificationsDropdown() {
     if (!user) return;
     
     setLoading(true);
-    const [tableRes, live] = await Promise.all([
-      supabase
-        .from('notifications')
-        .select('*')
-        .or(`user_id.eq.${user.id},user_id.is.null`)
-        .order('created_at', { ascending: false })
-        .limit(20),
-      buildLiveNotifications().catch(() => [] as Notification[]),
-    ]);
+    const tableRes = await supabase
+      .from('notifications')
+      .select('*')
+      .or(`user_id.eq.${user.id},user_id.is.null`)
+      .order('created_at', { ascending: false })
+      .limit(20);
     const tableRows = ((tableRes.data as Notification[]) || []).map(n => ({
       ...n,
       // older seeds store the flag as is_read
       read: n.read ?? (n as Notification & { is_read?: boolean }).is_read ?? false,
     }));
-    setNotifications([...live, ...tableRows]);
+    setStored(tableRows);
     setLoading(false);
   };
 
@@ -199,6 +197,8 @@ export function NotificationsDropdown() {
         return <Package className="w-4 h-4 text-primary" />;
       case 'sla':
       case 'ndr':
+      case 'cod_confirm':
+      case 'cash':
         return <AlertTriangle className="w-4 h-4 text-destructive" />;
       case 'returns':
         return <Package className="w-4 h-4 text-primary" />;
@@ -247,19 +247,19 @@ export function NotificationsDropdown() {
         <button
           type="button"
           aria-label={unreadCount > 0 ? `Open notifications, ${unreadCount} unread` : 'Open notifications'}
-          className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#17191c] shadow-[0_14px_36px_-30px_rgba(15,23,42,0.65)] transition-transform hover:scale-[1.03]"
+          className="relative inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Bell className="h-5 w-5" />
+          <Bell className="h-[18px] w-[18px]" strokeWidth={1.6} />
           {unreadCount > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#563ed5] px-1 text-[10px] font-bold text-white">
+            <span className="num absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground ring-2 ring-background">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 overflow-hidden rounded-lg border-black/[0.06] bg-white p-0 shadow-[0_24px_70px_-36px_rgba(15,23,42,0.45)]" align="end">
-        <div className="flex items-center justify-between border-b border-black/[0.06] p-4">
-          <h3 className="font-bold text-[#17191c]">{t('Notifications')}</h3>
+      <PopoverContent className="w-80 overflow-hidden rounded-lg border-border bg-card p-0 shadow-[0_24px_70px_-36px_rgba(15,23,42,0.45)]" align="end">
+        <div className="flex items-center justify-between border-b border-border p-4">
+          <h3 className="font-bold text-foreground">{t('Notifications')}</h3>
           {unreadCount > 0 && (
             <Button 
               variant="ghost" 
@@ -289,8 +289,8 @@ export function NotificationsDropdown() {
                 <div
                   key={notification.id}
                   className={cn(
-                    "p-4 transition-colors cursor-pointer hover:bg-[#f4f5f2]",
-                    !notification.read && "bg-[#563ed5]/10"
+                    "p-4 transition-colors cursor-pointer hover:bg-muted",
+                    !notification.read && "bg-primary/10"
                   )}
                   onClick={() => handleNotificationClick(notification)}
                 >
@@ -326,7 +326,7 @@ export function NotificationsDropdown() {
         </ScrollArea>
         
         {notifications.length > 0 && (
-          <div className="border-t border-black/[0.06] p-2">
+          <div className="border-t border-border p-2">
             <Button 
               variant="ghost" 
               className="w-full text-sm h-8 text-muted-foreground"

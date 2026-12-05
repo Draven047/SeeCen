@@ -20,7 +20,7 @@ function Keys({ keys }: { keys: string[] }) {
       {keys.map((key) => (
         <kbd
           key={key}
-          className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg border border-black/10 bg-[#f4f5f2] px-2 font-sans text-xs font-bold text-[#30343a]"
+          className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg border border-border bg-muted px-2 font-sans text-xs font-bold text-foreground"
         >
           {key}
         </kbd>
@@ -50,19 +50,19 @@ export function KeyboardShortcutsDialog() {
       <DialogContent className="max-w-md rounded-3xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
-            <Keyboard className="h-4 w-4 text-[#563ed5]" />
+            <Keyboard className="h-4 w-4 text-primary" />
             Keyboard shortcuts
           </DialogTitle>
         </DialogHeader>
         <div className="mt-2 space-y-3">
           {shortcuts.map((shortcut) => (
             <div key={shortcut.action} className="flex items-center justify-between gap-4">
-              <p className="text-sm font-medium text-[#4a515b]">{shortcut.action}</p>
+              <p className="text-sm font-medium text-muted-foreground">{shortcut.action}</p>
               <div className="flex items-center gap-2">
                 <Keys keys={shortcut.keys} />
                 {shortcut.alt && (
                   <>
-                    <span className="text-xs text-[#9aa0a8]">or</span>
+                    <span className="text-xs text-subtle">or</span>
                     <Keys keys={shortcut.alt} />
                   </>
                 )}

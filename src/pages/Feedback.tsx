@@ -79,7 +79,7 @@ export default function Feedback() {
       <div className="mx-auto max-w-5xl space-y-5 animate-fade-in">
         <div className="page-heading">
           <p className="text-xs font-bold uppercase tracking-normal text-muted-foreground">Customer recovery</p>
-          <h1 className="mt-1 text-4xl font-semibold tracking-normal text-[#17191c]">Feedback</h1>
+          <h1 className="mt-1 text-4xl font-semibold tracking-normal text-foreground">Feedback</h1>
           <p className="mt-2 text-sm text-muted-foreground">Returns, complaints, and reviews in one operating queue.</p>
         </div>
 

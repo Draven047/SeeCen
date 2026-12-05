@@ -1,8 +1,9 @@
-import { Suspense, lazy } from "react";
+import { Suspense, useEffect } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from "react-router-dom";
+import { ThemeProvider } from "next-themes";
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useParams, useLocation } from "react-router-dom";
 import { FirstRunWizard } from "@/components/onboarding/FirstRunWizard";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { StoreProvider } from "@/contexts/StoreContext";
@@ -10,75 +11,58 @@ import { AICoachChatBubble } from "./components/ai-coach/AICoachChatBubble";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PageLoading } from "@/components/ui/page-loading";
 import { getLoadingLayout } from "@/lib/loadingLayouts";
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { WorkspaceShell } from "@/components/layout/SellerOSLayout";
+import { can } from "@/config/navigation";
+import { Pages, preloadCommonPages } from "@/routes/pages";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
+});
 
-const Landing = lazy(() => import("./pages/Landing"));
-const Auth = lazy(() => import("./pages/Auth"));
-const Hub = lazy(() => import("./pages/Hub"));
-const Catalogue = lazy(() => import("./pages/Catalogue"));
-const AddProduct = lazy(() => import("./pages/AddProduct"));
-const ProductDetail = lazy(() => import("./pages/ProductDetail"));
-const Customers = lazy(() => import("./pages/Customers"));
-const Customer360 = lazy(() => import("./pages/Customer360"));
-const Orders = lazy(() => import("./pages/Orders"));
-const CreateOrder = lazy(() => import("./pages/CreateOrder"));
-const OrderDetail = lazy(() => import("./pages/OrderDetail"));
-const Fulfillment = lazy(() => import("./pages/Fulfillment"));
-const Shipping = lazy(() => import("./pages/Shipping"));
-const Ndr = lazy(() => import("./pages/Ndr"));
-const Inventory = lazy(() => import("./pages/Inventory"));
-const Returns = lazy(() => import("./pages/Returns"));
-const Employees = lazy(() => import("./pages/Employees"));
-const Analytics = lazy(() => import("./pages/Analytics"));
-const Finance = lazy(() => import("./pages/Finance"));
-const Channels = lazy(() => import("./pages/Channels"));
-const SettingsPage = lazy(() => import("./pages/Settings"));
-const OperationsPanel = lazy(() => import("./pages/OperationsPanel"));
-const AdminPanel = lazy(() => import("./pages/AdminPanel"));
-const Approvals = lazy(() => import("./pages/admin/Approvals"));
-const SalesCoach = lazy(() => import("./pages/SalesCoach"));
-const AICoachPage = lazy(() => import("./pages/AICoachPage"));
-const PendingApproval = lazy(() => import("./pages/PendingApproval"));
-const Feedback = lazy(() => import("./pages/Feedback"));
-const Growth = lazy(() => import("./pages/Growth"));
-const UIKit = lazy(() => import("./pages/UIKit"));
-const NotFound = lazy(() => import("./pages/NotFound"));
+const {
+  Landing, Auth, PendingApproval, NotFound, Hub, Orders, CreateOrder, OrderDetail, Catalogue, AddProduct,
+  ProductDetail, Inventory, Customers, Customer360, Fulfillment, Shipping, Ndr, Returns, Finance, Analytics,
+  Growth, Feedback, AICoachPage, SalesCoach, Employees, AdminPanel, Approvals, Channels, SettingsPage,
+  OperationsPanel, UIKit,
+} = Pages;
 
-type AllowedRole = 'admin' | 'manager' | 'sales' | 'operations' | 'finance' | 'viewer';
-
-function AppLoadingShell({ label = "Preparing your workspace" }: { label?: string }) {
+/** Shown inside the shell while a page's code arrives for the first time. */
+function PageFallback() {
   const { pathname } = useLocation();
-  const { user, isApproved, loading } = useAuth();
-  const content = <PageLoading label={label} variant={getLoadingLayout(pathname)} />;
-  if (pathname.startsWith('/demo') && user && isApproved && !loading) {
-    return <DashboardLayout>{content}</DashboardLayout>;
-  }
+  return <PageLoading label="Loading page" variant={getLoadingLayout(pathname)} />;
+}
+
+function FullScreenLoading({ label }: { label: string }) {
+  const { pathname } = useLocation();
   return (
-    <div className="min-h-screen bg-background px-5 py-6 text-foreground">
-      <div className="mx-auto w-full max-w-6xl">
-        {content}
-      </div>
+    <div className="min-h-dvh bg-background px-5 py-6 text-foreground">
+      <div className="mx-auto w-full max-w-6xl"><PageLoading label={label} variant={getLoadingLayout(pathname)} /></div>
     </div>
   );
 }
 
-function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode; allowedRoles?: AllowedRole[] }) {
+/**
+ * The workspace: one shell for every /demo page. The sidebar and header mount
+ * once here; only the routed page inside <Outlet> changes.
+ */
+function Workspace() {
   const { user, loading, role, isApproved } = useAuth();
+  const { pathname } = useLocation();
 
-  if (loading) {
-    return <AppLoadingShell label="Checking access" />;
-  }
+  useEffect(() => { if (user && isApproved) preloadCommonPages(); }, [user, isApproved]);
 
+  if (loading) return <FullScreenLoading label="Checking access" />;
   if (!user) return <Navigate to="/auth" replace />;
   if (!isApproved) return <Navigate to="/pending-approval" replace />;
+  if (role && !can(role, pathname)) return <Navigate to="/demo/dashboard" replace />;
 
-  if (allowedRoles && role && !allowedRoles.includes(role as AllowedRole)) {
-    return <Navigate to="/demo/dashboard" replace />;
-  }
-
-  return <>{children}</>;
+  return (
+    <WorkspaceShell>
+      <Suspense fallback={<PageFallback />}>
+        <Outlet />
+      </Suspense>
+    </WorkspaceShell>
+  );
 }
 
 function LegacyRedirect({ to }: { to: string }) {
@@ -90,6 +74,12 @@ function LegacyRedirect({ to }: { to: string }) {
   return <Navigate to={path} replace />;
 }
 
+const LEGACY_PATHS = [
+  'dashboard', 'orders', 'orders/new', 'inventory', 'feedback', 'finance', 'growth', 'fulfillment', 'shipping',
+  'catalogue', 'catalogue/add', 'returns', 'customers', 'employees', 'analytics', 'admin', 'admin/approvals',
+  'channels', 'settings', 'operations', 'sales-coach', 'ai-coach', 'ui-kit',
+];
+
 function AppRoutes() {
   const { user, isApproved, role } = useAuth();
   const location = useLocation();
@@ -98,78 +88,49 @@ function AppRoutes() {
 
   return (
     <>
-      <Suspense fallback={<AppLoadingShell />}>
+      <Suspense fallback={<FullScreenLoading label="Preparing your workspace" />}>
         <Routes>
           <Route path="/auth" element={<Auth />} />
           <Route path="/pending-approval" element={<PendingApproval />} />
           <Route path="/" element={<Landing />} />
 
-          {/* Demo app */}
-          <Route path="/demo/dashboard" element={<ProtectedRoute><Hub /></ProtectedRoute>} />
-          <Route path="/demo/orders" element={<ProtectedRoute allowedRoles={['admin', 'manager', 'sales', 'operations']}><Orders /></ProtectedRoute>} />
-          <Route path="/demo/orders/new" element={<ProtectedRoute allowedRoles={['admin', 'manager', 'sales']}><CreateOrder /></ProtectedRoute>} />
-          <Route path="/demo/orders/:id" element={<ProtectedRoute allowedRoles={['admin', 'manager', 'sales', 'operations']}><OrderDetail /></ProtectedRoute>} />
-          <Route path="/demo/inventory" element={<ProtectedRoute allowedRoles={['admin', 'manager', 'operations']}><Inventory /></ProtectedRoute>} />
-          <Route path="/demo/feedback" element={<ProtectedRoute><Feedback /></ProtectedRoute>} />
-          <Route path="/demo/finance" element={<ProtectedRoute allowedRoles={['admin', 'finance']}><Finance /></ProtectedRoute>} />
-          <Route path="/demo/growth" element={<ProtectedRoute><Growth /></ProtectedRoute>} />
-
-          {/* Operations */}
-          <Route path="/demo/fulfillment" element={<ProtectedRoute allowedRoles={['admin', 'manager', 'sales', 'operations']}><Fulfillment /></ProtectedRoute>} />
-          <Route path="/demo/shipping" element={<ProtectedRoute allowedRoles={['admin', 'manager', 'operations']}><Shipping /></ProtectedRoute>} />
-          <Route path="/demo/ndr" element={<ProtectedRoute allowedRoles={['admin', 'manager', 'operations']}><Ndr /></ProtectedRoute>} />
-          <Route path="/demo/catalogue" element={<ProtectedRoute allowedRoles={['admin', 'manager', 'sales', 'operations']}><Catalogue /></ProtectedRoute>} />
-          <Route path="/demo/catalogue/add" element={<ProtectedRoute allowedRoles={['admin', 'manager', 'operations']}><AddProduct /></ProtectedRoute>} />
-          <Route path="/demo/catalogue/:id" element={<ProtectedRoute allowedRoles={['admin', 'manager', 'sales', 'operations']}><ProductDetail /></ProtectedRoute>} />
-          <Route path="/demo/returns" element={<ProtectedRoute allowedRoles={['admin', 'manager', 'sales', 'operations']}><Returns /></ProtectedRoute>} />
-
-          {/* People */}
-          <Route path="/demo/customers" element={<ProtectedRoute allowedRoles={['admin', 'manager', 'sales']}><Customers /></ProtectedRoute>} />
-          <Route path="/demo/customers/:id" element={<ProtectedRoute allowedRoles={['admin', 'manager', 'sales']}><Customer360 /></ProtectedRoute>} />
-          <Route path="/demo/employees" element={<ProtectedRoute allowedRoles={['admin', 'manager']}><Employees /></ProtectedRoute>} />
-
-          {/* Insights */}
-          <Route path="/demo/analytics" element={<ProtectedRoute allowedRoles={['admin', 'manager', 'finance']}><Analytics /></ProtectedRoute>} />
-
-          {/* Administration */}
-          <Route path="/demo/admin" element={<ProtectedRoute allowedRoles={['admin']}><AdminPanel /></ProtectedRoute>} />
-          <Route path="/demo/admin/approvals" element={<ProtectedRoute allowedRoles={['admin']}><Approvals /></ProtectedRoute>} />
-          <Route path="/demo/channels" element={<ProtectedRoute allowedRoles={['admin']}><Channels /></ProtectedRoute>} />
-          <Route path="/demo/settings" element={<ProtectedRoute allowedRoles={['admin']}><SettingsPage /></ProtectedRoute>} />
-          <Route path="/demo/operations" element={<ProtectedRoute allowedRoles={['admin', 'manager', 'operations']}><OperationsPanel /></ProtectedRoute>} />
-
-          {/* AI */}
-          <Route path="/demo/sales-coach" element={<ProtectedRoute allowedRoles={['admin', 'sales']}><SalesCoach /></ProtectedRoute>} />
-          <Route path="/demo/ai-coach" element={<ProtectedRoute allowedRoles={['admin', 'sales']}><AICoachPage /></ProtectedRoute>} />
-          <Route path="/demo/ui-kit" element={<ProtectedRoute allowedRoles={['admin']}><UIKit /></ProtectedRoute>} />
+          <Route path="/demo" element={<Workspace />}>
+            <Route index element={<Navigate to="/demo/dashboard" replace />} />
+            <Route path="dashboard" element={<Hub />} />
+            <Route path="orders" element={<Orders />} />
+            <Route path="orders/new" element={<CreateOrder />} />
+            <Route path="orders/:id" element={<OrderDetail />} />
+            <Route path="catalogue" element={<Catalogue />} />
+            <Route path="catalogue/add" element={<AddProduct />} />
+            <Route path="catalogue/:id" element={<ProductDetail />} />
+            <Route path="inventory" element={<Inventory />} />
+            <Route path="customers" element={<Customers />} />
+            <Route path="customers/:id" element={<Customer360 />} />
+            <Route path="fulfillment" element={<Fulfillment />} />
+            <Route path="shipping" element={<Shipping />} />
+            <Route path="ndr" element={<Ndr />} />
+            <Route path="returns" element={<Returns />} />
+            <Route path="finance" element={<Finance />} />
+            <Route path="analytics" element={<Analytics />} />
+            <Route path="growth" element={<Growth />} />
+            <Route path="feedback" element={<Feedback />} />
+            <Route path="ai-coach" element={<AICoachPage />} />
+            <Route path="sales-coach" element={<SalesCoach />} />
+            <Route path="employees" element={<Employees />} />
+            <Route path="admin" element={<AdminPanel />} />
+            <Route path="admin/approvals" element={<Approvals />} />
+            <Route path="channels" element={<Channels />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="operations" element={<OperationsPanel />} />
+            <Route path="ui-kit" element={<UIKit />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
 
           {/* Legacy app paths redirect to the open demo namespace. */}
-          <Route path="/dashboard" element={<Navigate to="/demo/dashboard" replace />} />
-          <Route path="/orders" element={<Navigate to="/demo/orders" replace />} />
-          <Route path="/orders/new" element={<Navigate to="/demo/orders/new" replace />} />
+          {LEGACY_PATHS.map(path => <Route key={path} path={`/${path}`} element={<Navigate to={`/demo/${path}`} replace />} />)}
           <Route path="/orders/:id" element={<LegacyRedirect to="/demo/orders/:id" />} />
-          <Route path="/inventory" element={<Navigate to="/demo/inventory" replace />} />
-          <Route path="/feedback" element={<Navigate to="/demo/feedback" replace />} />
-          <Route path="/finance" element={<Navigate to="/demo/finance" replace />} />
-          <Route path="/growth" element={<Navigate to="/demo/growth" replace />} />
-          <Route path="/fulfillment" element={<Navigate to="/demo/fulfillment" replace />} />
-          <Route path="/shipping" element={<Navigate to="/demo/shipping" replace />} />
-          <Route path="/catalogue" element={<Navigate to="/demo/catalogue" replace />} />
-          <Route path="/catalogue/add" element={<Navigate to="/demo/catalogue/add" replace />} />
           <Route path="/catalogue/:id" element={<LegacyRedirect to="/demo/catalogue/:id" />} />
-          <Route path="/returns" element={<Navigate to="/demo/returns" replace />} />
-          <Route path="/customers" element={<Navigate to="/demo/customers" replace />} />
           <Route path="/customers/:id" element={<LegacyRedirect to="/demo/customers/:id" />} />
-          <Route path="/employees" element={<Navigate to="/demo/employees" replace />} />
-          <Route path="/analytics" element={<Navigate to="/demo/analytics" replace />} />
-          <Route path="/admin" element={<Navigate to="/demo/admin" replace />} />
-          <Route path="/admin/approvals" element={<Navigate to="/demo/admin/approvals" replace />} />
-          <Route path="/channels" element={<Navigate to="/demo/channels" replace />} />
-          <Route path="/settings" element={<Navigate to="/demo/settings" replace />} />
-          <Route path="/operations" element={<Navigate to="/demo/operations" replace />} />
-          <Route path="/sales-coach" element={<Navigate to="/demo/sales-coach" replace />} />
-          <Route path="/ai-coach" element={<Navigate to="/demo/ai-coach" replace />} />
-          <Route path="/ui-kit" element={<Navigate to="/demo/ui-kit" replace />} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>
@@ -182,18 +143,20 @@ function AppRoutes() {
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <BrowserRouter>
-        <ErrorBoundary>
-          <AuthProvider>
-            <StoreProvider>
-              <AppRoutes />
-            </StoreProvider>
-          </AuthProvider>
-        </ErrorBoundary>
-      </BrowserRouter>
-    </TooltipProvider>
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} storageKey="seecen-theme" disableTransitionOnChange>
+      <TooltipProvider>
+        <Toaster />
+        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <ErrorBoundary>
+            <AuthProvider>
+              <StoreProvider>
+                <AppRoutes />
+              </StoreProvider>
+            </AuthProvider>
+          </ErrorBoundary>
+        </BrowserRouter>
+      </TooltipProvider>
+    </ThemeProvider>
   </QueryClientProvider>
 );
 

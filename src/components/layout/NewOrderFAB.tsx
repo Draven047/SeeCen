@@ -253,10 +253,10 @@ export function NewOrderFAB({ inlineScanner = false }: { inlineScanner?: boolean
               setShowScanner(true);
             }}
             className={cn(
-              'flex items-center gap-2 rounded-full border border-black/[0.05] bg-white text-[#17191c] shadow-[0_18px_42px_-28px_rgba(15,23,42,0.72)]',
+              'flex items-center gap-2 rounded-full border border-border bg-card text-foreground shadow-[0_18px_42px_-28px_rgba(15,23,42,0.72)]',
               'h-12 px-4 text-sm font-medium',
               'active:scale-95 transition-all animate-fade-in',
-              'hover:bg-[#f4f5f2]'
+              'hover:bg-muted'
             )}
             aria-label="Scan product"
           >
@@ -272,10 +272,10 @@ export function NewOrderFAB({ inlineScanner = false }: { inlineScanner?: boolean
               setShowScanner(true);
             }}
             className={cn(
-              'flex items-center gap-2 rounded-full bg-[#17191c] text-white shadow-[0_18px_42px_-24px_rgba(0,0,0,0.75)]',
+              'flex items-center gap-2 rounded-full bg-foreground text-background shadow-[0_18px_42px_-24px_rgba(0,0,0,0.75)]',
               'h-14 px-5 text-sm font-semibold',
               'active:scale-95 transition-transform',
-              'hover:bg-[#2a2d32]'
+              'hover:bg-foreground/90'
             )}
             aria-label="Scan product"
           >
@@ -295,10 +295,10 @@ export function NewOrderFAB({ inlineScanner = false }: { inlineScanner?: boolean
             }}
             onBlur={() => setTimeout(() => setExpanded(false), 200)}
             className={cn(
-              'flex items-center gap-2 rounded-full bg-[#17191c] text-white shadow-[0_18px_42px_-24px_rgba(0,0,0,0.75)]',
+              'flex items-center gap-2 rounded-full bg-foreground text-background shadow-[0_18px_42px_-24px_rgba(0,0,0,0.75)]',
               'h-14 px-5 text-sm font-semibold',
               'active:scale-95 transition-transform',
-              'hover:bg-[#2a2d32]'
+              'hover:bg-foreground/90'
             )}
             aria-label="New Order"
           >

@@ -40,7 +40,7 @@ export default function SettingsPage() {
                 <SettingsIcon className="h-5 w-5" />
               </div>
               <p className="text-xs font-bold uppercase tracking-normal text-muted-foreground">Workspace controls</p>
-              <h1 className="mt-1 text-4xl font-semibold tracking-normal text-[#17191c]">Settings</h1>
+              <h1 className="mt-1 text-4xl font-semibold tracking-normal text-foreground">Settings</h1>
               <p className="mt-2 text-sm font-medium text-muted-foreground">
                 Configure {currentStore?.name || 'your store'}, finance, notifications, loyalty, and AI readiness.
               </p>
@@ -61,12 +61,12 @@ export default function SettingsPage() {
               key={item.title}
               type="button"
               onClick={item.action}
-              className="rounded-lg border border-black/[0.04] bg-white p-5 text-left shadow-[0_18px_45px_-40px_rgba(15,23,42,0.5)] transition-transform hover:scale-[1.01]"
+              className="rounded-lg border border-border bg-card p-5 text-left shadow-[0_18px_45px_-40px_rgba(15,23,42,0.5)] transition-transform hover:scale-[1.01]"
             >
               <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                 <item.icon className="h-5 w-5" />
               </span>
-              <h2 className="mt-5 text-lg font-bold text-[#17191c]">{item.title}</h2>
+              <h2 className="mt-5 text-lg font-bold text-foreground">{item.title}</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">{item.desc}</p>
             </button>
           ))}
@@ -137,7 +137,7 @@ export default function SettingsPage() {
                 <item.icon className="h-4 w-4 text-primary" />
                 {item.label}
               </div>
-              <p className="mt-4 text-2xl font-semibold tracking-normal text-[#17191c]">{item.value}</p>
+              <p className="mt-4 text-2xl font-semibold tracking-normal text-foreground">{item.value}</p>
             </div>
           ))}
         </div>
@@ -160,7 +160,7 @@ function SettingSwitch({
   onCheckedChange: (checked: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-lg border border-black/[0.04] bg-[#fbfcf8] p-4">
+    <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted p-4">
       <div className="space-y-0.5">
         <Label htmlFor={id} className="text-sm font-bold">{title}</Label>
         <p className="text-xs leading-5 text-muted-foreground">{desc}</p>

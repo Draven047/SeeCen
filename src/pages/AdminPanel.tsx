@@ -403,7 +403,7 @@ export default function AdminPanel() {
             </div>
             <div>
               <p className="text-xs font-bold uppercase tracking-normal text-muted-foreground">Administration</p>
-              <h1 className="mt-1 text-4xl font-semibold tracking-normal text-[#17191c]">Business Command Center</h1>
+              <h1 className="mt-1 text-4xl font-semibold tracking-normal text-foreground">Business Command Center</h1>
               <p className="text-muted-foreground text-sm mt-2">Complete oversight of your seller operations</p>
             </div>
           </div>

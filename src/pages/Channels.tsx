@@ -302,7 +302,7 @@ export default function Channels() {
         <div className="flex items-end justify-between flex-wrap gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-normal text-muted-foreground">Omnichannel sync</p>
-            <h1 className="mt-1 text-4xl font-semibold tracking-normal text-[#17191c]">Channels & Integrations</h1>
+            <h1 className="mt-1 text-4xl font-semibold tracking-normal text-foreground">Channels & Integrations</h1>
             <p className="text-muted-foreground text-sm mt-2">Connect marketplaces, sync orders, and manage SKU mappings</p>
           </div>
           <div className="flex gap-2">

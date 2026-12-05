@@ -221,7 +221,7 @@ export default function Analytics() {
         <div className="flex items-end justify-between flex-wrap gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-normal text-muted-foreground">Performance board</p>
-            <h1 className="mt-1 text-4xl font-semibold tracking-normal text-[#17191c]">Analytics</h1>
+            <h1 className="mt-1 text-4xl font-semibold tracking-normal text-foreground">Analytics</h1>
             <p className="text-muted-foreground text-sm mt-2">Sales, operations, inventory & team performance</p>
           </div>
           <div className="flex flex-wrap gap-2">

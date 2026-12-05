@@ -1,87 +1,26 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import {
-  ShoppingCart, Boxes, LayoutGrid, MessageSquareWarning, IndianRupee,
-  TrendingUp, Link2, UserCog, Store, Settings,
-  ChevronLeft, BarChart3, Bot, UserCheck, Package, Truck, Users,
-  RotateCcw, PackageCheck, AlertTriangle,
-} from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSidebar } from '@/contexts/SidebarContext';
 import { StoreSwitcher } from './StoreSwitcher';
+import { ThemeToggle } from './ThemeToggle';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { brand } from '@/config/brand';
 import { BrandMark } from '@/components/BrandMark';
+import { NAV_GROUPS, can, isActivePath, type NavEntry } from '@/config/navigation';
+import { useWorkspace } from '@/hooks/useWorkspace';
+import { preloadPage } from '@/routes/pages';
+import { commandKey, openCommandBar } from '@/lib/commandBar';
+import type { QueueSummary } from '@/lib/workQueue';
 
-interface NavItem {
-  icon: React.ElementType;
-  label: string;
-  path: string;
-}
-
-interface NavGroup {
-  label: string;
-  items: NavItem[];
-}
-
-const primaryNav: NavItem[] = [
-  { icon: LayoutGrid, label: 'Hub', path: '/demo/dashboard' },
-  { icon: ShoppingCart, label: 'Orders', path: '/demo/orders' },
-  { icon: Package, label: 'Catalogue', path: '/demo/catalogue' },
-  { icon: Boxes, label: 'Inventory', path: '/demo/inventory' },
-  { icon: Users, label: 'Customers', path: '/demo/customers' },
-];
-
-const secondaryGroups: NavGroup[] = [
-  {
-    label: 'Operations',
-    items: [
-      { icon: Truck, label: 'Fulfillment', path: '/demo/fulfillment' },
-      { icon: PackageCheck, label: 'Shipping', path: '/demo/shipping' },
-      { icon: AlertTriangle, label: 'NDR', path: '/demo/ndr' },
-      { icon: RotateCcw, label: 'Returns', path: '/demo/returns' },
-    ],
-  },
-  {
-    label: 'Business',
-    items: [
-      { icon: IndianRupee, label: 'Finance', path: '/demo/finance' },
-      { icon: BarChart3, label: 'Analytics', path: '/demo/analytics' },
-      { icon: TrendingUp, label: 'Growth', path: '/demo/growth' },
-      { icon: MessageSquareWarning, label: 'Feedback', path: '/demo/feedback' },
-      { icon: Bot, label: 'AI Coach', path: '/demo/ai-coach' },
-    ],
-  },
-  {
-    label: 'Admin',
-    items: [
-      { icon: UserCog, label: 'Employees', path: '/demo/employees' },
-      { icon: Store, label: 'Stores', path: '/demo/admin' },
-      { icon: UserCheck, label: 'Approvals', path: '/demo/admin/approvals' },
-      { icon: Link2, label: 'Channels', path: '/demo/channels' },
-      { icon: Settings, label: 'Settings', path: '/demo/settings' },
-    ],
-  },
-];
-
-const roleAccess: Record<string, string[]> = {
-  admin: ['*'],
-  manager: ['/demo/dashboard', '/demo/orders', '/demo/fulfillment', '/demo/shipping', '/demo/ndr', '/demo/catalogue', '/demo/inventory', '/demo/returns', '/demo/customers', '/demo/employees', '/demo/analytics', '/demo/ai-coach', '/demo/feedback', '/demo/growth'],
-  sales: ['/demo/dashboard', '/demo/orders', '/demo/fulfillment', '/demo/catalogue', '/demo/customers', '/demo/returns', '/demo/ai-coach', '/demo/feedback', '/demo/growth'],
-  operations: ['/demo/dashboard', '/demo/orders', '/demo/fulfillment', '/demo/shipping', '/demo/ndr', '/demo/catalogue', '/demo/inventory', '/demo/returns', '/demo/feedback'],
-  finance: ['/demo/dashboard', '/demo/analytics', '/demo/finance'],
-  viewer: ['/demo/dashboard'],
-};
-
-function canAccess(role: string | null, path: string): boolean {
-  if (!role) return false;
-  const allowed = roleAccess[role];
-  if (!allowed) return false;
-  if (allowed.includes('*')) return true;
-  return allowed.includes(path);
+function badgeCount(item: NavEntry, summary: QueueSummary) {
+  if (!item.badge) return 0;
+  if (item.badge.group) return summary.byGroup[item.badge.group];
+  return (item.badge.kinds || []).reduce((sum, kind) => sum + summary.byKind[kind], 0);
 }
 
 export function SellerOSSidebar() {
@@ -89,144 +28,115 @@ export function SellerOSSidebar() {
   const location = useLocation();
   const { role } = useAuth();
   const { collapsed, toggle } = useSidebar();
-  const [pendingCount, setPendingCount] = useState(0);
+  const { summary } = useWorkspace();
 
-  useEffect(() => {
-    if (role !== 'admin') return;
-    const fetch = async () => {
-      const { count } = await supabase
-        .from('user_roles')
-        .select('*', { count: 'exact', head: true })
-        .eq('is_approved', false);
-      setPendingCount(count || 0);
-    };
-    fetch();
-  }, [role]);
+  const { data: pendingApprovals = 0 } = useQuery({
+    queryKey: ['pending-approvals'],
+    enabled: role === 'admin',
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { count } = await supabase.from('user_roles').select('*', { count: 'exact', head: true }).eq('is_approved', false);
+      return count || 0;
+    },
+  });
 
-  const isActive = (path: string) => {
-    if (path === '/demo/orders') return location.pathname === '/demo/orders' || location.pathname.startsWith('/demo/orders/');
-    if (path === '/demo/dashboard' || path === '/demo/admin') return location.pathname === path;
-    return location.pathname === path || location.pathname.startsWith(path + '/');
-  };
-
-  const renderItem = (item: NavItem) => {
-    const active = isActive(item.path);
-    const showBadge = item.path === '/demo/admin/approvals' && pendingCount > 0;
-
+  const renderItem = (item: NavEntry) => {
+    const active = isActivePath(item, location.pathname);
+    const count = item.path === '/demo/admin/approvals' ? pendingApprovals : badgeCount(item, summary);
     const link = (
       <NavLink
-        key={item.path}
         to={item.path}
-        end={item.path === '/demo/dashboard' || item.path === '/demo/admin'}
-        aria-label={item.label}
+        end={item.exact}
+        aria-label={count > 0 ? `${t(item.label)}, ${count} need attention` : t(item.label)}
         aria-current={active ? 'page' : undefined}
+        onMouseEnter={() => preloadPage(item.path)}
+        onFocus={() => preloadPage(item.path)}
         className={cn(
-          'relative flex min-h-9 items-center rounded-md text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'group relative flex h-8 items-center rounded-md text-[13.5px] transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           active
-            ? 'bg-[#eeeafa] text-[#4c35c5] hover:bg-[#eeeafa] hover:text-[#4c35c5]'
-            : 'text-[#606169] hover:bg-[#eeeef1] hover:text-[#18181b]',
-          collapsed ? 'justify-center px-0' : 'justify-start gap-2.5 px-3',
+            ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
+            : 'text-sidebar-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground',
+          collapsed ? 'w-9 justify-center' : 'gap-2.5 px-2.5',
         )}
       >
-        <item.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={active ? 2 : 1.7} />
-        {!collapsed && <span className="truncate">{t(item.label)}</span>}
-        {showBadge && (
-          <span className={cn(
-            'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold',
-            collapsed ? 'absolute -right-1 -top-1 bg-[#17191c] text-white' : 'ml-auto bg-white/20 text-current'
-          )}>
-            {pendingCount > 9 ? '9+' : pendingCount}
-          </span>
-        )}
+        <item.icon className={cn('h-4 w-4 shrink-0', active ? 'text-primary' : 'text-sidebar-muted group-hover:text-sidebar-accent-foreground')} strokeWidth={1.6} />
+        {!collapsed && <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>}
+        {count > 0 && (collapsed
+          ? <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-primary" />
+          : <span aria-hidden="true" className="num text-[11.5px] font-medium text-sidebar-muted">{count > 99 ? '99+' : count}</span>)}
       </NavLink>
     );
-
+    if (!collapsed) return <div key={item.path}>{link}</div>;
     return (
-      <Tooltip key={item.path} delayDuration={0}>
-        <TooltipTrigger asChild><div className="relative">{link}</div></TooltipTrigger>
-        <TooltipContent side="right" className="font-medium">{t(item.label)}</TooltipContent>
+      <Tooltip key={item.path} delayDuration={150}>
+        <TooltipTrigger asChild>{link}</TooltipTrigger>
+        <TooltipContent side="right" sideOffset={10}>{t(item.label)}{count > 0 ? ` · ${count}` : ''}</TooltipContent>
       </Tooltip>
     );
   };
 
   return (
     <aside className={cn(
-      'fixed left-0 top-0 z-40 flex h-dvh flex-col border-r border-border bg-[#fafafa]',
-      collapsed ? 'w-[76px]' : 'w-60',
+      'fixed left-0 top-0 z-40 flex h-dvh flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ease-out motion-reduce:transition-none',
+      collapsed ? 'w-[60px]' : 'w-[232px]',
     )}>
-      {/* Logo */}
-      <div className={cn(
-        'flex h-16 shrink-0 items-center px-4',
-        collapsed ? 'justify-center' : 'justify-between gap-3'
-      )}>
-        {collapsed ? (
-          <Tooltip delayDuration={0}>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                onClick={toggle}
-                aria-label="Expand navigation"
-                className="flex h-11 w-11 items-center justify-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-              >
-                <BrandMark className="h-11 w-11" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="right">Expand</TooltipContent>
-          </Tooltip>
-        ) : (
-          <>
-            <div className="flex min-w-0 items-center gap-3">
-              <BrandMark className="h-8 w-8" />
-              <div className="min-w-0">
-                <p className="truncate text-base font-semibold leading-5 text-foreground">{brand.name}</p>
-                <p className="truncate text-[11px] text-muted-foreground">Seller workspace</p>
-              </div>
-            </div>
+      <div className={cn('flex h-14 shrink-0 items-center', collapsed ? 'justify-center' : 'justify-between pl-4 pr-2.5')}>
+        {!collapsed && (
+          <div className="flex min-w-0 items-center gap-2.5">
+            <BrandMark className="h-6 w-6 rounded-md" />
+            <span className="truncate text-[15px] font-semibold tracking-tight text-foreground">{brand.name}</span>
+          </div>
+        )}
+        <Tooltip delayDuration={300}>
+          <TooltipTrigger asChild>
             <button
               type="button"
               onClick={toggle}
-              aria-label="Collapse navigation"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-sidebar-muted transition-colors hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
+              {collapsed ? <PanelLeftOpen className="h-4 w-4" strokeWidth={1.6} /> : <PanelLeftClose className="h-4 w-4" strokeWidth={1.6} />}
             </button>
-          </>
-        )}
+          </TooltipTrigger>
+          <TooltipContent side="right">{collapsed ? 'Expand' : 'Collapse'}</TooltipContent>
+        </Tooltip>
       </div>
 
-      {/* Store Switcher */}
-      <div className={cn(
-        'shrink-0',
-        collapsed ? 'px-3 pb-3' : 'px-4 pb-4'
-      )}>
+      <div className={cn('shrink-0 space-y-2 pb-3', collapsed ? 'px-3' : 'px-3')}>
         <StoreSwitcher collapsed={collapsed} />
+        <button
+          type="button"
+          onClick={openCommandBar}
+          aria-label={`Search (${commandKey}+K)`}
+          className={cn(
+            'flex h-8 w-full items-center rounded-md border border-sidebar-border bg-background text-[13px] text-sidebar-muted transition-colors hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            collapsed ? 'justify-center' : 'gap-2 px-2.5',
+          )}
+        >
+          <Search className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
+          {!collapsed && <><span className="flex-1 text-left">Search or jump to</span><kbd className="font-mono text-[11px] text-subtle">{commandKey}K</kbd></>}
+        </button>
       </div>
 
-      {/* Primary Nav */}
-      <nav aria-label="Workspace navigation" className="flex-1 space-y-5 overflow-y-auto px-3 pb-5 scrollbar-thin">
-        <div>
-          {!collapsed && <p className="px-3 pb-2 text-[11px] font-medium text-muted-foreground">Workspace</p>}
-          <div className="space-y-0.5">
-            {primaryNav.filter(i => canAccess(role, i.path)).map(renderItem)}
-          </div>
-        </div>
-
-        {/* Secondary */}
-        {secondaryGroups.map((group) => {
-          const visible = group.items.filter(i => canAccess(role, i.path));
+      <nav aria-label="Workspace navigation" className={cn('flex-1 space-y-5 overflow-y-auto pb-4 scrollbar-none', collapsed ? 'px-3' : 'px-3')}>
+        {NAV_GROUPS.map((group, index) => {
+          const visible = group.items.filter(item => can(role, item.path));
           if (visible.length === 0) return null;
           return (
             <div key={group.label}>
-              {collapsed ? <div className="mx-auto mb-3 h-px w-6 bg-border" /> : <p className="px-3 pb-2 text-[11px] font-medium text-muted-foreground">{t(group.label)}</p>}
-              <div className="space-y-0.5">
-                {visible.map(renderItem)}
-              </div>
+              {collapsed
+                ? index > 0 && <div className="mx-auto mb-3 h-px w-5 bg-sidebar-border" />
+                : index > 0 && <p className="px-2.5 pb-1.5 text-[11.5px] font-medium text-subtle">{t(group.label)}</p>}
+              <div className="space-y-px">{visible.map(renderItem)}</div>
             </div>
           );
         })}
       </nav>
 
-      {!collapsed && <div className="flex shrink-0 items-center gap-2 border-t border-border px-6 py-4 text-xs text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />{t(role || 'Workspace')} workspace</div>}
+      <div className={cn('flex shrink-0 items-center border-t border-sidebar-border py-2', collapsed ? 'justify-center px-2' : 'justify-between px-3')}>
+        {!collapsed && <span className="truncate px-1 text-[12px] capitalize text-sidebar-muted">{t(role || 'Workspace')}</span>}
+        <ThemeToggle />
+      </div>
     </aside>
   );
 }

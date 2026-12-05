@@ -8,7 +8,7 @@ export type DemoRow = Record<string, any>;
 export type DemoTables = Record<string, DemoRow[]>;
 
 export const DEMO_USER_ID = 'demo-admin';
-export const DEMO_SEED_VERSION = 4;
+export const DEMO_SEED_VERSION = 5;
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -367,6 +367,27 @@ export function seedTables(): DemoTables {
     o.store_id = i % 2 === 0 ? 'store_delhi' : 'store_mumbai';
   });
 
+  // two fresh cash-on-delivery orders that deserve a call before they ship
+  // (fuel for the confirm-before-shipping step)
+  makeOrder(now.getTime() - 5 * HOUR, 0, 'new');
+  makeOrder(now.getTime() - 9 * HOUR, 0, 'accepted');
+  orders.slice(-2).forEach((o, i) => {
+    o.payment_type = 'cod';
+    o.channel = i === 0 ? 'instagram' : 'website';
+    o.fulfillment_type = 'self_ship';
+    o.store_id = i === 0 ? 'store_delhi' : 'store_mumbai';
+    o.external_channel_order_number = i === 0 ? `IG-${o.order_number.slice(3)}` : `WEB-${o.order_number.slice(3)}`;
+    if (o.total < 5000) { o.subtotal += 3190; o.total += 3190; }
+  });
+
+  // Cash-on-delivery orders are confirmed with the buyer before dispatch;
+  // anything already packed or shipped has been confirmed.
+  orders.forEach((o) => {
+    o.cod_confirmed_at = o.payment_type === 'cod' && !['new', 'accepted'].includes(o.fulfillment_status)
+      ? o.accepted_at || o.created_at
+      : null;
+  });
+
   orders.sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
 
   // ---- Inventory -------------------------------------------------------------
@@ -486,10 +507,18 @@ export function seedTables(): DemoTables {
     .filter((o) => o.payment_type === 'cod' && o.fulfillment_status === 'delivered' && new Date(o.created_at).getTime() > now.getTime() - 21 * DAY)
     .map((o, i) => {
       const pending = i % 5 < 2;
+      const deliveredMs = new Date(o.delivered_at || o.created_at).getTime();
+      // Couriers remit collected cash on a weekly cycle after delivery.
+      const expectedAt = new Date(deliveredMs + 7 * DAY).toISOString();
       return {
         id: `cod_${o.id}`, order_id: o.id, store_id: o.store_id,
+        order_number: o.order_number,
+        courier: providers[i % providers.length],
         amount: o.total, expected_amount: o.total, collected_amount: pending ? 0 : o.total,
         status: pending ? 'pending' : 'reconciled',
+        delivered_at: o.delivered_at || o.created_at,
+        expected_at: expectedAt,
+        remitted_at: pending ? null : new Date(deliveredMs + (5 + (i % 4)) * DAY).toISOString(),
         created_at: o.delivered_at || o.created_at,
       };
     });
