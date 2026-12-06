@@ -10,15 +10,14 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { demoPath, facts, features, githubUrl, navLinks, problems, questions, quickStart, runModes } from "@/components/landing/content";
 import { ProductStage } from "@/components/landing/ProductStage";
 import { Story } from "@/components/landing/Story";
-import { ProductChip } from "@/components/landing/productChips";
-import { Column, Magnetic, Marquee, Reveal, WeightText } from "@/components/landing/fx";
+import { CardFan, GradientField, LiveFeed, TypeTester } from "@/components/landing/hero";
+import { Magnetic, Marquee, Reveal, WeightText } from "@/components/landing/fx";
 import { CoachTile, CommandTile, CounterTile, InvoiceTile, LanguageTile, QueueTile } from "@/components/landing/tiles";
 import "@/components/landing/landing.css";
 
 const TILES = { queue: QueueTile, command: CommandTile, languages: LanguageTile, invoice: InvoiceTile, counter: CounterTile, coach: CoachTile };
 const MOTION_KEY = "seecen-landing-motion";
 const CHANNELS = ["Instagram", "WhatsApp", "Amazon", "Flipkart", "Myntra", "ONDC", "Your website", "Walk-in counter"];
-const COLUMNS = [[0, 4, 8, 2], [6, 1, 10, 5], [3, 9, 7, 11]];
 /** The market figures and project facts, laid out as brand swatches. */
 const SWATCH_TONES = ["offwhite", "orange", "indigo"] as const;
 
@@ -61,7 +60,7 @@ export default function Landing() {
   const heroRef = useRef<HTMLElement>(null);
   const { scrollYProgress: heroProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
   const copyLift = useTransform(heroProgress, [0, 1], [0, -80]);
-  const columnsLift = useTransform(heroProgress, [0, 1], [0, -160]);
+  const columnsLift = useTransform(heroProgress, [0, 1], [0, -120]);
 
   const stageRef = useRef<HTMLElement>(null);
   const { scrollYProgress: stageProgress } = useScroll({ target: stageRef, offset: ["start end", "center center"] });
@@ -123,39 +122,44 @@ export default function Landing() {
       <main>
         {/* ---------------------------------------------------------------- Hero */}
         <section id="home" ref={heroRef} className="lp-hero">
-          <div className="lp-rules" aria-hidden="true"><i /><i /><i /><i /></div>
-          <div className="lp-labels" aria-hidden="true">
-            <span>SeeCen / Seller OS</span><span>Orders</span><span>Cash</span><span>Stock</span>
-          </div>
-          <div className="lp-hero-body">
-            <motion.div className="lp-hero-copy" style={animated ? { y: copyLift } : undefined}>
-              <p className="lp-chip"><span aria-hidden="true" />Open source<i aria-hidden="true">/</i>MIT<i aria-hidden="true">/</i>No signup</p>
-              <h1 aria-label="Every order, from placed to paid.">
-                <WeightText still={still} from={700} to={200} className="lp-h1-line" >Every order,</WeightText>
-                <WeightText still={still} from={160} to={400} className="lp-h1-line lp-h1-mid">from placed to</WeightText>
-                <WeightText still={still} from={200} to={700} className="lp-h1-line lp-h1-hot">paid.</WeightText>
-              </h1>
-              <p className="lp-hero-lead">The command center for online sellers in India. See what needs you today, catch risky cash orders before they ship, and know exactly where your money is.</p>
-              <div className="lp-cta-row">
-                <Magnetic still={still}>
-                  <Link to={demoPath} className="lp-pill-btn lp-pill-orange lp-pill-lg">Open the live demo<span className="lp-pill-orb"><ArrowRight weight="bold" aria-hidden="true" /></span></Link>
-                </Magnetic>
-                <a href={githubUrl} target="_blank" rel="noreferrer" className="lp-pill-btn lp-pill-line-dark lp-pill-lg"><GithubLogo weight="fill" aria-hidden="true" />Get the source</a>
+          <GradientField className="lp-hero-field">
+            <div className="lp-rules" aria-hidden="true"><i /><i /><i /><i /></div>
+            <div className="lp-labels" aria-hidden="true">
+              <span>SeeCen / Seller OS</span><span>Orders</span><span>Cash</span><span>Stock</span>
+            </div>
+            <motion.div className="lp-hero-grid" style={animated ? { y: copyLift } : undefined}>
+              <div className="lp-hero-main">
+                <p className="lp-chip"><span aria-hidden="true" />Open source<i aria-hidden="true">/</i>MIT<i aria-hidden="true">/</i>No signup</p>
+                <TypeTester
+                  still={still}
+                  label="Every order, from placed to paid."
+                  className="lp-hero-title"
+                  lines={[
+                    { text: 'Every order,', base: 200 },
+                    { text: 'from placed to', base: 300, className: 'lp-type-mid' },
+                    { text: 'paid.', base: 760, className: 'lp-type-hot' },
+                  ]}
+                />
               </div>
-              <p className="lp-hero-note">A sample store is included. Nothing to install.</p>
+              <LiveFeed still={still} className="lp-hero-feed" />
+              <div className="lp-hero-foot">
+                <p className="lp-hero-lead">The command center for online sellers in India. See what needs you today, catch risky cash orders before they ship, and know exactly where your money is.</p>
+                <div className="lp-cta-row">
+                  <Magnetic still={still}>
+                    <Link to={demoPath} className="lp-pill-btn lp-pill-orange lp-pill-lg">Open the live demo<span className="lp-pill-orb"><ArrowRight weight="bold" aria-hidden="true" /></span></Link>
+                  </Magnetic>
+                  <a href={githubUrl} target="_blank" rel="noreferrer" className="lp-pill-btn lp-pill-line-dark lp-pill-lg"><GithubLogo weight="fill" aria-hidden="true" />Get the source</a>
+                </div>
+                <p className="lp-hero-note">A sample store is included. Nothing to install.{!still && !narrow && <span className="lp-hint"> Move your pointer over the headline.</span>}</p>
+              </div>
+              <motion.div className="lp-hero-fan" style={animated && !narrow ? { y: columnsLift } : undefined}>
+                <CardFan cards={[2, 6, 4]} still={still} />
+              </motion.div>
             </motion.div>
-            <motion.div className="lp-columns" aria-hidden="true" style={animated && !narrow ? { y: columnsLift } : undefined}>
-              {COLUMNS.map((column, index) => (
-                <Column key={index} still={still} speed={[46, 58, 50][index]} reverse={index === 1}>
-                  {column.map(card => <ProductChip key={card} index={card} />)}
-                </Column>
-              ))}
-            </motion.div>
-          </div>
-          <div className="lp-horizon" aria-hidden="true" />
-          <dl className="lp-hero-specs">
-            {facts.map(fact => <div key={fact.label}><dt>{fact.value}</dt><dd>{fact.label}</dd></div>)}
-          </dl>
+            <dl className="lp-hero-specs">
+              {facts.map(fact => <div key={fact.label}><dt>{fact.value}</dt><dd>{fact.label}</dd></div>)}
+            </dl>
+          </GradientField>
         </section>
 
         {/* ------------------------------------------------------- Channels */}
