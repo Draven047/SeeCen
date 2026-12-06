@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { useTheme } from "next-themes";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { ArrowRight, ArrowUpRight, Check, Copy, DownloadSimple, GithubLogo, List, Pause, Play, Translate } from "@phosphor-icons/react";
+import { ArrowRight, ArrowUpRight, Check, Copy, DownloadSimple, GithubLogo, List, Moon, Pause, Play, Sun, Translate } from "@phosphor-icons/react";
 import { BrandMark } from "@/components/BrandMark";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -10,8 +11,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { demoPath, facts, features, githubUrl, navLinks, problems, questions, quickStart, runModes } from "@/components/landing/content";
 import { ProductStage } from "@/components/landing/ProductStage";
 import { Story } from "@/components/landing/Story";
-import { CardFan, GradientField, LiveFeed, TypeTester } from "@/components/landing/hero";
-import { Magnetic, Marquee, Reveal, WeightText } from "@/components/landing/fx";
+import { HEROES, HERO_OPTIONS, type HeroOption } from "@/components/landing/heroes";
+import { Magnetic, Marquee, Reveal } from "@/components/landing/fx";
 import { CoachTile, CommandTile, CounterTile, InvoiceTile, LanguageTile, QueueTile } from "@/components/landing/tiles";
 import "@/components/landing/landing.css";
 
@@ -57,10 +58,13 @@ export default function Landing() {
   const animated = motionOn && !reduced;
   const still = !animated;
 
-  const heroRef = useRef<HTMLElement>(null);
-  const { scrollYProgress: heroProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
-  const copyLift = useTransform(heroProgress, [0, 1], [0, -80]);
-  const columnsLift = useTransform(heroProgress, [0, 1], [0, -120]);
+  const { resolvedTheme, setTheme } = useTheme();
+  const dark = resolvedTheme === "dark";
+  const [params, setParams] = useSearchParams();
+  const heroKey = (["a", "b", "c"].includes(params.get("hero") || "") ? params.get("hero") : "a") as HeroOption;
+  const Hero = HEROES[heroKey];
+  // The option picker is a design-review tool: on in development, or with ?hero= in the URL.
+  const showPicker = import.meta.env.DEV || params.has("hero");
 
   const stageRef = useRef<HTMLElement>(null);
   const { scrollYProgress: stageProgress } = useScroll({ target: stageRef, offset: ["start end", "center center"] });
@@ -68,7 +72,6 @@ export default function Landing() {
   const stageRadius = useTransform(stageProgress, [0, 1], [56, 20]);
 
   const closeRef = useRef<HTMLElement>(null);
-  const { scrollYProgress: closeProgress } = useScroll({ target: closeRef, offset: ["start end", "center center"] });
 
   useEffect(() => {
     document.documentElement.classList.add("lp-page");
@@ -99,6 +102,9 @@ export default function Landing() {
             <button type="button" className="lp-icon-btn" onClick={toggleMotion} disabled={!!reduced} aria-pressed={!animated} aria-label={animated ? "Pause motion" : "Enable motion"} title={reduced ? "Your device asks for reduced motion" : undefined}>
               {animated ? <Pause weight="fill" aria-hidden="true" /> : <Play weight="fill" aria-hidden="true" />}
             </button>
+            <button type="button" className="lp-icon-btn" onClick={() => setTheme(dark ? "light" : "dark")} aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}>
+              {dark ? <Sun weight="fill" aria-hidden="true" /> : <Moon weight="fill" aria-hidden="true" />}
+            </button>
             <a className="lp-icon-btn lp-hide-sm" href={githubUrl} target="_blank" rel="noreferrer" aria-label="SeeCen on GitHub"><GithubLogo weight="fill" aria-hidden="true" /></a>
             <Link to={demoPath} className="lp-pill-btn lp-pill-orange lp-hide-sm">Open the demo<span className="lp-pill-orb"><ArrowUpRight weight="bold" aria-hidden="true" /></span></Link>
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
@@ -121,45 +127,8 @@ export default function Landing() {
 
       <main>
         {/* ---------------------------------------------------------------- Hero */}
-        <section id="home" ref={heroRef} className="lp-hero">
-          <GradientField className="lp-hero-field">
-            <div className="lp-rules" aria-hidden="true"><i /><i /><i /><i /></div>
-            <div className="lp-labels" aria-hidden="true">
-              <span>SeeCen / Seller OS</span><span>Orders</span><span>Cash</span><span>Stock</span>
-            </div>
-            <motion.div className="lp-hero-grid" style={animated ? { y: copyLift } : undefined}>
-              <div className="lp-hero-main">
-                <p className="lp-chip"><span aria-hidden="true" />Open source<i aria-hidden="true">/</i>MIT<i aria-hidden="true">/</i>No signup</p>
-                <TypeTester
-                  still={still}
-                  label="Every order, from placed to paid."
-                  className="lp-hero-title"
-                  lines={[
-                    { text: 'Every order,', base: 200 },
-                    { text: 'from placed to', base: 300, className: 'lp-type-mid' },
-                    { text: 'paid.', base: 760, className: 'lp-type-hot' },
-                  ]}
-                />
-              </div>
-              <LiveFeed still={still} className="lp-hero-feed" />
-              <div className="lp-hero-foot">
-                <p className="lp-hero-lead">The command center for online sellers in India. See what needs you today, catch risky cash orders before they ship, and know exactly where your money is.</p>
-                <div className="lp-cta-row">
-                  <Magnetic still={still}>
-                    <Link to={demoPath} className="lp-pill-btn lp-pill-orange lp-pill-lg">Open the live demo<span className="lp-pill-orb"><ArrowRight weight="bold" aria-hidden="true" /></span></Link>
-                  </Magnetic>
-                  <a href={githubUrl} target="_blank" rel="noreferrer" className="lp-pill-btn lp-pill-line-dark lp-pill-lg"><GithubLogo weight="fill" aria-hidden="true" />Get the source</a>
-                </div>
-                <p className="lp-hero-note">A sample store is included. Nothing to install.{!still && !narrow && <span className="lp-hint"> Move your pointer over the headline.</span>}</p>
-              </div>
-              <motion.div className="lp-hero-fan" style={animated && !narrow ? { y: columnsLift } : undefined}>
-                <CardFan cards={[2, 6, 4]} still={still} />
-              </motion.div>
-            </motion.div>
-            <dl className="lp-hero-specs">
-              {facts.map(fact => <div key={fact.label}><dt>{fact.value}</dt><dd>{fact.label}</dd></div>)}
-            </dl>
-          </GradientField>
+        <section id="home" className="lp-hero" data-hero={heroKey}>
+          <Hero still={still} />
         </section>
 
         {/* ------------------------------------------------------- Channels */}
@@ -270,7 +239,7 @@ export default function Landing() {
               </ul>
               <div className="lp-cta-row">
                 <a href={githubUrl} target="_blank" rel="noreferrer" className="lp-pill-btn lp-pill-orange"><GithubLogo weight="fill" aria-hidden="true" />View on GitHub</a>
-                <a href={`${githubUrl}/archive/refs/heads/main.zip`} className="lp-pill-btn lp-pill-line-dark"><DownloadSimple aria-hidden="true" />Source ZIP</a>
+                <a href={`${githubUrl}/archive/refs/heads/main.zip`} className="lp-pill-btn lp-pill-line"><DownloadSimple aria-hidden="true" />Source ZIP</a>
               </div>
               <p className="lp-links">
                 <a href={`${githubUrl}/blob/main/SELF_HOSTING.md`} target="_blank" rel="noreferrer">Self-hosting guide<ArrowUpRight aria-hidden="true" /></a>
@@ -311,11 +280,7 @@ export default function Landing() {
         <section ref={closeRef} className="lp-close" aria-labelledby="lp-close">
           <div className="lp-close-copy">
             <p className="lp-label">Start here</p>
-            <h2 id="lp-close" aria-label="See what needs you today.">
-              <WeightText still={still} from={120} to={600} progress={animated ? closeProgress : undefined}>See what needs</WeightText>
-              <br />
-              <WeightText still={still} from={120} to={600} progress={animated ? closeProgress : undefined}>you today.</WeightText>
-            </h2>
+            <h2 id="lp-close">See what needs<br />you today.</h2>
             <div className="lp-close-row">
               <p>Open the sample store and look around. It takes about a minute.</p>
               <div className="lp-cta-row">
@@ -345,6 +310,19 @@ export default function Landing() {
           <p className="lp-legal">© {new Date().getFullYear()} SeeCen contributors. Sample data on this page is synthetic.</p>
         </div>
       </footer>
+
+      {showPicker && (
+        <div className="lp-picker" role="group" aria-label="Hero options">
+          <span>Hero</span>
+          {HERO_OPTIONS.map(option => (
+            <button key={option.key} type="button" aria-pressed={heroKey === option.key} title={option.note}
+              onClick={() => { const next = new URLSearchParams(params); next.set("hero", option.key); setParams(next, { replace: true }); window.scrollTo({ top: 0 }); }}>
+              {option.key.toUpperCase()}<i>{option.name}</i>
+            </button>
+          ))}
+          <button type="button" className="lp-picker-theme" onClick={() => setTheme(dark ? "light" : "dark")} aria-label="Toggle theme">{dark ? <Sun weight="fill" /> : <Moon weight="fill" />}</button>
+        </div>
+      )}
     </div>
   );
 }
