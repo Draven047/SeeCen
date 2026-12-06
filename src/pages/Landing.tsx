@@ -131,9 +131,9 @@ export default function Landing() {
           </div>
           <motion.div className="lp-hero-copy" style={animated ? { y: copyLift, opacity: copyFade } : undefined}>
             <p className="lp-chip"><span aria-hidden="true" />Open source<i aria-hidden="true">·</i>MIT licensed<i aria-hidden="true">·</i>No signup</p>
-            <h1>
-              <span className="lp-h1-line">Every order,</span>
-              <span className="lp-h1-line lp-h1-soft">from placed <span className="whitespace-nowrap">to <WordRoll words={["packed.", "shipped.", "delivered.", "paid."]} still={still} /></span></span>
+            <h1 aria-label="Every order, from placed to paid.">
+              <span className="lp-h1-line" aria-hidden="true">Every order,</span>
+              <span className="lp-h1-line lp-h1-soft" aria-hidden="true">from placed <span className="whitespace-nowrap">to <WordRoll words={["packed.", "shipped.", "delivered.", "paid."]} still={still} /></span></span>
             </h1>
             <p className="lp-hero-lead">SeeCen is the command center for online sellers in India. It shows what needs you today, catches risky cash orders before they ship, and tells you exactly where your money is.</p>
             <div className="lp-cta-row">
