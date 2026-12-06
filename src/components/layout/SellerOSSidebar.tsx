@@ -140,7 +140,7 @@ export function SellerOSSidebar() {
 
       <div className={cn('shrink-0 p-3', collapsed && 'px-2')}>
         <div className={cn('flex items-center rounded-2xl bg-muted', collapsed ? 'flex-col gap-1 py-1.5' : 'gap-2.5 p-2')}>
-          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(140deg,hsl(var(--brand)),hsl(280_70%_62%))] text-[13px] font-semibold text-white">{initials}</span>
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full brand-gradient text-[13px] font-semibold text-white">{initials}</span>
           {!collapsed && (
             <div className="min-w-0 flex-1 leading-tight">
               <p className="truncate text-[13px] font-medium text-foreground">Demo admin</p>

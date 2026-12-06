@@ -22,62 +22,63 @@
 
 @layer base {
   /* .light-scope pins the light palette for product previews shown on a dark page.
-     The system is monochrome: ink carries actions, soft greys carry structure,
-     the brand violet marks data and selection, status hues mark state. */
+     Brand palette: Preto #000000, Off White #DDDDDD, Laranja #FF4D00,
+     Roxo indigo #4607CD, and the indigo-to-orange gradient. Neutrals are pure
+     greys between black and off-white; indigo marks data and selection,
+     orange marks the one thing to notice; status hues mark state. */
   :root, .light-scope {
-    --background: 240 7% 95.5%;
-    --foreground: 240 9% 8%;
+    --background: 0 0% 91%;
+    --foreground: 0 0% 4%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 240 9% 8%;
-    --raised: 240 7% 97.5%;
+    --card: 0 0% 98.5%;
+    --card-foreground: 0 0% 4%;
+    --raised: 0 0% 95%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 9% 8%;
+    --popover: 0 0% 99%;
+    --popover-foreground: 0 0% 4%;
 
-    /* Ink: primary actions, the active nav pill, emphasis. */
-    --primary: 240 9% 9%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 0 0% 4%;
+    --primary-foreground: 0 0% 98%;
 
-    --brand: 250 72% 58%;
-    --brand-foreground: 0 0% 100%;
-    --signal: 79 88% 66%;
-    --signal-foreground: 240 9% 8%;
+    --brand: 259 93% 42%;
+    --brand-foreground: 0 0% 98%;
+    --signal: 18 100% 50%;
+    --signal-foreground: 0 0% 100%;
 
-    --secondary: 240 6% 94%;
-    --secondary-foreground: 240 8% 14%;
+    --secondary: 0 0% 87%;
+    --secondary-foreground: 0 0% 8%;
 
-    --muted: 240 6% 94.5%;
-    --muted-foreground: 240 4% 42%;
-    --subtle-foreground: 240 4% 58%;
+    --muted: 0 0% 89%;
+    --muted-foreground: 0 0% 34%;
+    --subtle-foreground: 0 0% 52%;
 
-    --accent: 240 6% 94%;
-    --accent-foreground: 240 9% 8%;
+    --accent: 0 0% 87%;
+    --accent-foreground: 0 0% 4%;
 
-    --destructive: 2 74% 50%;
+    --destructive: 354 80% 48%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 152 62% 34%;
+    --success: 152 64% 30%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 32 92% 42%;
+    --warning: 38 96% 38%;
     --warning-foreground: 0 0% 100%;
 
-    --info: 214 82% 50%;
+    --info: 259 93% 42%;
     --info-foreground: 0 0% 100%;
 
-    --border: 240 6% 91%;
-    --border-strong: 240 5% 83%;
-    --input: 240 6% 88%;
-    --ring: 250 72% 58%;
+    --border: 0 0% 85%;
+    --border-strong: 0 0% 76%;
+    --input: 0 0% 82%;
+    --ring: 259 93% 42%;
 
-    --chart-1: 250 72% 58%;
-    --chart-2: 240 9% 9%;
-    --chart-3: 240 5% 62%;
-    --chart-4: 240 5% 78%;
-    --chart-5: 79 70% 52%;
-    --chart-6: 214 82% 56%;
-    --chart-ghost: 240 6% 88%;
+    --chart-1: 259 93% 42%;
+    --chart-2: 18 100% 50%;
+    --chart-3: 0 0% 4%;
+    --chart-4: 0 0% 55%;
+    --chart-5: 0 0% 76%;
+    --chart-6: 280 80% 55%;
+    --chart-ghost: 0 0% 80%;
 
     --radius: 0.75rem;
     --motion-fast: 120ms;
@@ -86,111 +87,111 @@
     --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 
-    --status-new: 214 82% 50%;
-    --status-processing: 32 92% 42%;
-    --status-shipped: 250 72% 58%;
-    --status-delivered: 152 62% 34%;
-    --status-cancelled: 2 74% 50%;
-    --status-rto: 20 88% 48%;
+    --status-new: 259 93% 42%;
+    --status-processing: 38 96% 38%;
+    --status-shipped: 259 93% 42%;
+    --status-delivered: 152 64% 30%;
+    --status-cancelled: 354 80% 48%;
+    --status-rto: 18 100% 46%;
 
-    --shadow-sm: 0 1px 2px 0 hsl(240 10% 10% / 0.04);
-    --shadow-md: 0 1px 2px hsl(240 10% 10% / 0.04), 0 8px 24px -12px hsl(240 10% 10% / 0.12);
-    --shadow-lg: 0 2px 6px hsl(240 10% 10% / 0.05), 0 24px 60px -20px hsl(240 10% 10% / 0.22);
-    --shadow-card: 0 1px 2px 0 hsl(240 10% 10% / 0.035), 0 0 0 1px hsl(240 10% 10% / 0.035);
+    --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.05);
+    --shadow-md: 0 1px 2px hsl(0 0% 0% / 0.05), 0 10px 28px -12px hsl(0 0% 0% / 0.18);
+    --shadow-lg: 0 2px 6px hsl(0 0% 0% / 0.06), 0 28px 64px -20px hsl(0 0% 0% / 0.3);
+    --shadow-card: 0 1px 2px 0 hsl(0 0% 0% / 0.04), 0 0 0 1px hsl(0 0% 0% / 0.045);
 
-    --nav-active: 240 9% 9%;
-    --nav-active-foreground: 0 0% 100%;
+    --nav-active: 0 0% 4%;
+    --nav-active-foreground: 0 0% 98%;
 
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 240 5% 32%;
-    --sidebar-primary: 240 9% 9%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 6% 95%;
-    --sidebar-accent-foreground: 240 9% 8%;
-    --sidebar-border: 240 6% 92%;
-    --sidebar-ring: 250 72% 58%;
-    --sidebar-muted: 240 4% 50%;
+    --sidebar-background: 0 0% 98.5%;
+    --sidebar-foreground: 0 0% 28%;
+    --sidebar-primary: 0 0% 4%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 0 0% 92%;
+    --sidebar-accent-foreground: 0 0% 4%;
+    --sidebar-border: 0 0% 88%;
+    --sidebar-ring: 259 93% 42%;
+    --sidebar-muted: 0 0% 46%;
     color-scheme: light;
   }
 
   .dark {
-    --background: 240 6% 5%;
-    --foreground: 240 5% 94%;
+    --background: 0 0% 0%;
+    --foreground: 0 0% 87%;
 
-    --card: 240 5% 9%;
-    --card-foreground: 240 5% 94%;
-    --raised: 240 5% 11.5%;
+    --card: 0 0% 6.5%;
+    --card-foreground: 0 0% 87%;
+    --raised: 0 0% 9%;
 
-    --popover: 240 5% 10.5%;
-    --popover-foreground: 240 5% 94%;
+    --popover: 0 0% 8%;
+    --popover-foreground: 0 0% 87%;
 
-    --primary: 0 0% 97%;
-    --primary-foreground: 240 9% 8%;
+    --primary: 0 0% 87%;
+    --primary-foreground: 0 0% 0%;
 
-    --brand: 250 85% 72%;
-    --brand-foreground: 240 9% 8%;
-    --signal: 79 88% 66%;
-    --signal-foreground: 240 9% 8%;
+    --brand: 259 92% 70%;
+    --brand-foreground: 0 0% 0%;
+    --signal: 18 100% 52%;
+    --signal-foreground: 0 0% 100%;
 
-    --secondary: 240 5% 13%;
-    --secondary-foreground: 240 5% 86%;
+    --secondary: 0 0% 12%;
+    --secondary-foreground: 0 0% 87%;
 
-    --muted: 240 5% 12.5%;
-    --muted-foreground: 240 5% 64%;
-    --subtle-foreground: 240 4% 46%;
+    --muted: 0 0% 11%;
+    --muted-foreground: 0 0% 62%;
+    --subtle-foreground: 0 0% 44%;
 
-    --accent: 240 5% 14%;
-    --accent-foreground: 240 5% 94%;
+    --accent: 0 0% 13%;
+    --accent-foreground: 0 0% 87%;
 
-    --destructive: 2 80% 64%;
-    --destructive-foreground: 240 9% 8%;
+    --destructive: 354 85% 64%;
+    --destructive-foreground: 0 0% 0%;
 
-    --success: 152 58% 52%;
-    --success-foreground: 240 9% 8%;
+    --success: 152 55% 52%;
+    --success-foreground: 0 0% 0%;
 
-    --warning: 36 92% 60%;
-    --warning-foreground: 240 9% 8%;
+    --warning: 40 95% 58%;
+    --warning-foreground: 0 0% 0%;
 
-    --info: 212 90% 68%;
-    --info-foreground: 240 9% 8%;
+    --info: 259 92% 72%;
+    --info-foreground: 0 0% 0%;
 
-    --border: 240 5% 14%;
-    --border-strong: 240 5% 22%;
-    --input: 240 5% 18%;
-    --ring: 250 85% 72%;
+    --border: 0 0% 13%;
+    --border-strong: 0 0% 21%;
+    --input: 0 0% 17%;
+    --ring: 259 92% 70%;
 
-    --chart-1: 250 85% 72%;
-    --chart-2: 0 0% 96%;
-    --chart-3: 240 5% 52%;
-    --chart-4: 240 5% 32%;
-    --chart-5: 79 80% 62%;
-    --chart-6: 212 90% 68%;
-    --chart-ghost: 240 5% 20%;
+    --chart-1: 259 92% 70%;
+    --chart-2: 18 100% 55%;
+    --chart-3: 0 0% 87%;
+    --chart-4: 0 0% 45%;
+    --chart-5: 0 0% 28%;
+    --chart-6: 280 85% 70%;
+    --chart-ghost: 0 0% 20%;
 
-    --status-new: 212 90% 68%;
-    --status-processing: 36 92% 60%;
-    --status-shipped: 250 85% 74%;
-    --status-delivered: 152 58% 52%;
-    --status-cancelled: 2 80% 64%;
-    --status-rto: 22 90% 62%;
+    --status-new: 259 92% 72%;
+    --status-processing: 40 95% 58%;
+    --status-shipped: 259 92% 72%;
+    --status-delivered: 152 55% 52%;
+    --status-cancelled: 354 85% 64%;
+    --status-rto: 18 100% 58%;
 
-    --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.4);
-    --shadow-md: 0 8px 24px -10px hsl(0 0% 0% / 0.6);
-    --shadow-lg: 0 24px 60px -16px hsl(0 0% 0% / 0.75);
-    --shadow-card: 0 0 0 1px hsl(0 0% 100% / 0.045);
+    --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.5);
+    --shadow-md: 0 8px 24px -10px hsl(0 0% 0% / 0.7);
+    --shadow-lg: 0 24px 60px -16px hsl(0 0% 0% / 0.85);
+    --shadow-card: 0 0 0 1px hsl(0 0% 100% / 0.06);
 
-    --nav-active: 240 5% 15%;
-    --nav-active-foreground: 0 0% 100%;
+    --nav-active: 0 0% 87%;
+    --nav-active-foreground: 0 0% 0%;
 
-    --sidebar-background: 240 6% 7%;
-    --sidebar-foreground: 240 5% 66%;
-    --sidebar-primary: 0 0% 97%;
-    --sidebar-primary-foreground: 240 9% 8%;
-    --sidebar-accent: 240 5% 12%;
-    --sidebar-accent-foreground: 240 5% 94%;
-    --sidebar-border: 240 5% 12%;
-    --sidebar-ring: 250 85% 72%;
-    --sidebar-muted: 240 5% 52%;
+    --sidebar-background: 0 0% 4%;
+    --sidebar-foreground: 0 0% 64%;
+    --sidebar-primary: 0 0% 87%;
+    --sidebar-primary-foreground: 0 0% 0%;
+    --sidebar-accent: 0 0% 10%;
+    --sidebar-accent-foreground: 0 0% 87%;
+    --sidebar-border: 0 0% 11%;
+    --sidebar-ring: 259 92% 70%;
+    --sidebar-muted: 0 0% 50%;
     color-scheme: dark;
   }
 }
@@ -202,7 +203,7 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-feature-settings: "ss01", "cv11";
+    font-feature-settings: normal;
     text-rendering: optimizeLegibility;
   }
   :focus-visible { outline-offset: 3px; }
@@ -218,7 +219,7 @@
   .quick-action-btn { @apply flex min-h-[44px] w-full items-center gap-3 rounded-md border border-border bg-card px-4 py-2.5 text-sm font-medium transition-colors hover:bg-muted; }
   .page-heading { @apply pb-5; }
   .page-heading > div { @apply flex-wrap; }
-  .workspace { letter-spacing: -0.003em; font-variant-numeric: tabular-nums; }
+  .workspace { letter-spacing: -0.012em; font-variant-numeric: tabular-nums; }
   .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum", "zero" 0; letter-spacing: -0.01em; }
   .eyebrow { @apply text-[11px] font-medium uppercase text-muted-foreground; letter-spacing: 0.06em; }
   .workspace h1, .workspace .text-display { @apply text-[22px] font-semibold leading-tight; letter-spacing: -0.02em; }
@@ -346,14 +347,23 @@
 @layer components {
   /* The one inverted surface per screen: ink in light mode, a lifted graphite in dark. */
   .ink-card {
-    background: radial-gradient(120% 90% at 100% 0%, hsl(250 60% 40% / 0.35), transparent 55%), linear-gradient(180deg, #19191c, #0d0d0f);
-    color: #f4f4f6;
-    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.08), 0 18px 40px -18px hsl(240 20% 8% / 0.55);
+    background:
+      radial-gradient(90% 70% at 100% 100%, hsl(18 100% 50% / 0.42), transparent 60%),
+      radial-gradient(90% 80% at 100% 0%, hsl(259 93% 42% / 0.6), transparent 65%),
+      #050505;
+    color: #ededed;
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.08), 0 18px 40px -18px hsl(0 0% 0% / 0.6);
   }
   .dark .ink-card {
-    background: radial-gradient(120% 90% at 100% 0%, hsl(250 70% 55% / 0.22), transparent 60%), linear-gradient(180deg, #1b1b1f, #121215);
-    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.07), 0 0 0 1px hsl(0 0% 100% / 0.06);
+    background:
+      radial-gradient(90% 70% at 100% 100%, hsl(18 100% 50% / 0.3), transparent 60%),
+      radial-gradient(90% 80% at 100% 0%, hsl(259 93% 42% / 0.5), transparent 65%),
+      #0b0b0b;
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.07), 0 0 0 1px hsl(0 0% 100% / 0.08);
   }
+  /* The brand gradient as a fill, for the few moments that deserve it. */
+  .brand-gradient { background: linear-gradient(180deg, #4607CD 0%, #7a2fd0 38%, #ff4d00 100%); }
+  .brand-gradient-text { background: linear-gradient(180deg, #8f5bff, #ff4d00); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .surface { @apply rounded-2xl bg-card shadow-card; }
 }
 

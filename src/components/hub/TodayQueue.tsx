@@ -39,7 +39,7 @@ export function TodayQueue({ tasks, onAction, messageHref, footnote, inert, limi
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
         <div>
           <h2 id="today-queue" className="flex items-center gap-2 text-[17px] font-semibold tracking-[-0.02em] text-foreground">
-            Today{tasks.length > 0 && <motion.span key={tasks.length} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }} className="num flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-2 text-[12px] font-semibold text-primary-foreground">{tasks.length}</motion.span>}
+            Today{tasks.length > 0 && <motion.span key={tasks.length} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }} className="num flex h-6 min-w-6 items-center justify-center rounded-full bg-signal px-2 text-[12px] font-semibold text-signal-foreground">{tasks.length}</motion.span>}
           </h2>
           <p className="mt-0.5 text-[13px] text-muted-foreground">
             {tasks.length === 0 ? 'Nothing is waiting on you' : 'Most urgent first. Act right here.'}

@@ -19,9 +19,12 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["Geist Variable", "Geist", "Nirmala UI", "Noto Sans", "system-ui", "sans-serif"],
-        display: ["Geist Variable", "Geist", "Nirmala UI", "Noto Sans", "system-ui", "sans-serif"],
-        body: ["Geist Variable", "Geist", "Nirmala UI", "Noto Sans", "system-ui", "sans-serif"],
+        // Brand type is Nohemi. Sora is the open-licensed stand-in with the same
+        // wide geometric build; Nohemi wins automatically wherever it is installed
+        // or added with @font-face (see src/styles/brand-font.css).
+        sans: ["Nohemi", "Sora Variable", "Sora", "Nirmala UI", "Noto Sans", "system-ui", "sans-serif"],
+        display: ["Nohemi", "Sora Variable", "Sora", "Nirmala UI", "Noto Sans", "system-ui", "sans-serif"],
+        body: ["Nohemi", "Sora Variable", "Sora", "Nirmala UI", "Noto Sans", "system-ui", "sans-serif"],
         mono: ["Geist Mono Variable", "Geist Mono", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       fontSize: {

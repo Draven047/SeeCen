@@ -14,9 +14,9 @@ function TooltipCard({ active, payload, metric, comparison }: { active?: boolean
   const format = (value: number) => (isMoney(metric) ? formatCurrency(Math.round(value)) : String(Math.round(value)));
   const before = point[PREV[metric]] as number | null;
   return (
-    <div className="min-w-[168px] rounded-2xl bg-[#111113] px-3.5 py-3 text-[13px] text-white shadow-[0_16px_40px_-12px_rgba(0,0,0,0.5)] ring-1 ring-white/10">
+    <div className="min-w-[168px] rounded-2xl bg-[#050505] px-3.5 py-3 text-[13px] text-white shadow-[0_16px_40px_-12px_rgba(0,0,0,0.5)] ring-1 ring-white/10">
       <p className="text-[12px] text-white/55">{point.fullLabel}</p>
-      <p className="mt-2 flex items-center justify-between gap-6"><span className="flex items-center gap-2 text-white/80"><span className="h-2 w-2 rounded-full bg-[hsl(var(--brand))] ring-2 ring-[hsl(var(--brand)/0.3)]" />{LABEL[metric]}</span><span className="num font-semibold">{format(point[metric] as number)}</span></p>
+      <p className="mt-2 flex items-center justify-between gap-6"><span className="flex items-center gap-2 text-white/80"><span className="h-2 w-2 rounded-full bg-[hsl(var(--signal))] ring-2 ring-[hsl(var(--signal)/0.3)]" />{LABEL[metric]}</span><span className="num font-semibold">{format(point[metric] as number)}</span></p>
       {before !== null && comparison && <p className="mt-1.5 flex items-center justify-between gap-6 text-white/55"><span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-white/35" />Previous</span><span className="num">{format(before)}</span></p>}
     </div>
   );
@@ -53,10 +53,16 @@ export function SalesChart({ series, metric, comparison, height = 260 }: { serie
           onMouseMove={(state: { activeLabel?: string }) => setActive(state?.activeLabel ?? null)}
         >
           <defs>
+            {/* The brand gradient: indigo at the line, warming to orange as it fades. */}
             <linearGradient id={`fill-${id}`} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="hsl(var(--brand))" stopOpacity={0.28} />
-              <stop offset="65%" stopColor="hsl(var(--brand))" stopOpacity={0.06} />
-              <stop offset="100%" stopColor="hsl(var(--brand))" stopOpacity={0} />
+              <stop offset="0%" stopColor="hsl(var(--brand))" stopOpacity={0.32} />
+              <stop offset="55%" stopColor="hsl(var(--signal))" stopOpacity={0.1} />
+              <stop offset="100%" stopColor="hsl(var(--signal))" stopOpacity={0} />
+            </linearGradient>
+            <linearGradient id={`line-${id}`} x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0%" stopColor="hsl(var(--brand))" />
+              <stop offset="75%" stopColor="hsl(var(--brand))" />
+              <stop offset="100%" stopColor="hsl(var(--signal))" />
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 6" />
@@ -72,11 +78,11 @@ export function SalesChart({ series, metric, comparison, height = 260 }: { serie
           <Area
             type="monotone"
             dataKey={metric}
-            stroke="hsl(var(--brand))"
-            strokeWidth={2.25}
+            stroke={`url(#line-${id})`}
+            strokeWidth={2.5}
             fill={`url(#fill-${id})`}
             dot={false}
-            activeDot={{ r: 5, strokeWidth: 3, stroke: 'hsl(var(--card))', fill: 'hsl(var(--brand))' }}
+            activeDot={{ r: 5.5, strokeWidth: 3, stroke: 'hsl(var(--card))', fill: 'hsl(var(--signal))' }}
             animationDuration={900}
             animationEasing="ease-out"
           />

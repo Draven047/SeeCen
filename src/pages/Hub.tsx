@@ -218,7 +218,7 @@ export default function Hub() {
                         <p className="num mt-1 text-[26px] font-semibold leading-none tracking-[-0.035em] text-foreground">{pulse.find(item => item.key === metric)?.value}</p>
                       </div>
                       <p className="flex items-center gap-4 text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-3.5 rounded-full bg-brand" />This period</span>
+                        <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-3.5 rounded-full bg-[linear-gradient(90deg,hsl(var(--brand)),hsl(var(--signal)))]" />This period</span>
                         {COMPARISON[period] && <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0 w-3.5 border-t-[1.5px] border-dashed border-subtle" />Previous</span>}
                       </p>
                     </div>

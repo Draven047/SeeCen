@@ -1,0 +1,20 @@
+/*
+  Brand typeface: Nohemi by Rajesh Rajput (https://rajputrajesh-448.gumroad.com/l/NOHEMI9).
+
+  It is not bundled: its font files are distributed by the designer, and this
+  repository is public. The interface falls back to Sora, an open-licensed
+  face with the same wide, geometric build.
+
+  To use Nohemi: download it, check that its licence covers web embedding,
+  put the .woff2 files in public/fonts/nohemi/, and uncomment the block below.
+  Every font stack already lists "Nohemi" first, so nothing else changes.
+*/
+
+/*
+@font-face { font-family: "Nohemi"; font-weight: 200; font-display: swap; src: url("/fonts/nohemi/Nohemi-ExtraLight.woff2") format("woff2"); }
+@font-face { font-family: "Nohemi"; font-weight: 300; font-display: swap; src: url("/fonts/nohemi/Nohemi-Light.woff2") format("woff2"); }
+@font-face { font-family: "Nohemi"; font-weight: 400; font-display: swap; src: url("/fonts/nohemi/Nohemi-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Nohemi"; font-weight: 500; font-display: swap; src: url("/fonts/nohemi/Nohemi-Medium.woff2") format("woff2"); }
+@font-face { font-family: "Nohemi"; font-weight: 600; font-display: swap; src: url("/fonts/nohemi/Nohemi-SemiBold.woff2") format("woff2"); }
+@font-face { font-family: "Nohemi"; font-weight: 700; font-display: swap; src: url("/fonts/nohemi/Nohemi-Bold.woff2") format("woff2"); }
+*/

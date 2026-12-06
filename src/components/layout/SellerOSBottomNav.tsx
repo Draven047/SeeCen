@@ -40,7 +40,7 @@ export function SellerOSBottomNav() {
         {active && <motion.span aria-hidden="true" layoutId="bottom-nav-active" className="absolute inset-x-1 inset-y-1.5 -z-10 rounded-[18px] bg-muted" transition={{ type: 'spring', stiffness: 520, damping: 38 }} />}
         <motion.span className="relative" animate={active ? { y: [0, -3, 0] } : { y: 0 }} transition={{ duration: 0.35 }}>
           <item.icon className={cn('h-[22px] w-[22px]', active ? 'text-foreground' : 'text-muted-foreground')} weight={active ? 'fill' : 'regular'} />
-          {count > 0 && <span aria-hidden="true" className="absolute -right-1.5 -top-0.5 h-2 w-2 rounded-full border-2 border-card bg-brand" />}
+          {count > 0 && <span aria-hidden="true" className="absolute -right-1.5 -top-0.5 h-2 w-2 rounded-full border-2 border-card bg-signal" />}
         </motion.span>
         <span className={cn('max-w-full truncate text-[10.5px] leading-4', active ? 'font-semibold text-foreground' : 'text-muted-foreground')}>{t(label)}</span>
       </NavLink>

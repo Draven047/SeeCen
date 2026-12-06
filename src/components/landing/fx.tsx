@@ -2,7 +2,7 @@
 // visitor has paused motion or asked their device for less of it.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion, useMotionValue, useSpring, type MotionStyle } from 'framer-motion';
+import { AnimatePresence, animate, motion, useMotionValue, useSpring, type MotionStyle, type MotionValue } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 /** Cycles through words in place, each one sliding up out of a soft blur. */
@@ -81,6 +81,45 @@ export function Marquee({ children, still, className, speed = 38 }: { children: 
       <div className="lp-marquee-track" style={{ animationDuration: `${speed}s` }}>
         <div className="lp-marquee-set">{children}</div>
         <div className="lp-marquee-set" aria-hidden="true">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Text whose weight travels from hairline to bold, the way a type specimen
+ * walks through its styles. `progress` (0–1) drives it; on load it sweeps in.
+ */
+export function WeightText({ children, from = 120, to = 700, progress, className, still }: {
+  children: string; from?: number; to?: number; progress?: MotionValue<number>; className?: string; still: boolean;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const intro = useMotionValue(still ? 1 : 0);
+  useEffect(() => {
+    if (still) { intro.set(1); return; }
+    const controls = animate(intro, 1, { duration: 1.8, delay: 0.3, ease: [0.16, 1, 0.3, 1] });
+    return () => controls.stop();
+  }, [still, intro]);
+  useEffect(() => {
+    const apply = () => {
+      const p = still ? 1 : intro.get() * (progress ? progress.get() : 1);
+      if (ref.current) ref.current.style.fontWeight = String(Math.round(from + (to - from) * p));
+    };
+    apply();
+    const offIntro = intro.on('change', apply);
+    const offProgress = progress?.on('change', apply);
+    return () => { offIntro(); offProgress?.(); };
+  }, [from, to, progress, intro, still]);
+  return <span ref={ref} className={className} style={{ fontWeight: still ? to : from }}>{children}</span>;
+}
+
+/** A column that scrolls its content upward (or downward) forever. */
+export function Column({ children, still, speed = 40, reverse = false, className }: { children: ReactNode; still: boolean; speed?: number; reverse?: boolean; className?: string }) {
+  return (
+    <div className={cn('lp-col', className)} data-still={still || undefined}>
+      <div className="lp-col-track" style={{ animationDuration: `${speed}s`, animationDirection: reverse ? 'reverse' : 'normal' }}>
+        <div className="lp-col-set">{children}</div>
+        <div className="lp-col-set" aria-hidden="true">{children}</div>
       </div>
     </div>
   );
