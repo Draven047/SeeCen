@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useTheme } from "next-themes";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Check, Copy, DownloadSimple, GithubLogo, List, Moon, Pause, Play, Sun, Translate } from "@phosphor-icons/react";
@@ -11,7 +11,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { demoPath, facts, features, githubUrl, navLinks, problems, questions, quickStart, runModes } from "@/components/landing/content";
 import { ProductStage } from "@/components/landing/ProductStage";
 import { Story } from "@/components/landing/Story";
-import { HEROES, HERO_OPTIONS, type HeroOption } from "@/components/landing/heroes";
+import { Hero } from "@/components/landing/hero";
 import { Magnetic, Marquee, Reveal } from "@/components/landing/fx";
 import { CoachTile, CommandTile, CounterTile, InvoiceTile, LanguageTile, QueueTile } from "@/components/landing/tiles";
 import "@/components/landing/landing.css";
@@ -60,11 +60,6 @@ export default function Landing() {
 
   const { resolvedTheme, setTheme } = useTheme();
   const dark = resolvedTheme === "dark";
-  const [params, setParams] = useSearchParams();
-  const heroKey = (["a", "b", "c"].includes(params.get("hero") || "") ? params.get("hero") : "a") as HeroOption;
-  const Hero = HEROES[heroKey];
-  // The option picker is a design-review tool: on in development, or with ?hero= in the URL.
-  const showPicker = import.meta.env.DEV || params.has("hero");
 
   const stageRef = useRef<HTMLElement>(null);
   const { scrollYProgress: stageProgress } = useScroll({ target: stageRef, offset: ["start end", "center center"] });
@@ -127,7 +122,7 @@ export default function Landing() {
 
       <main>
         {/* ---------------------------------------------------------------- Hero */}
-        <section id="home" className="lp-hero" data-hero={heroKey}>
+        <section id="home" className="lp-hero">
           <Hero still={still} />
         </section>
 
@@ -310,19 +305,6 @@ export default function Landing() {
           <p className="lp-legal">© {new Date().getFullYear()} SeeCen contributors. Sample data on this page is synthetic.</p>
         </div>
       </footer>
-
-      {showPicker && (
-        <div className="lp-picker" role="group" aria-label="Hero options">
-          <span>Hero</span>
-          {HERO_OPTIONS.map(option => (
-            <button key={option.key} type="button" aria-pressed={heroKey === option.key} title={option.note}
-              onClick={() => { const next = new URLSearchParams(params); next.set("hero", option.key); setParams(next, { replace: true }); window.scrollTo({ top: 0 }); }}>
-              {option.key.toUpperCase()}<i>{option.name}</i>
-            </button>
-          ))}
-          <button type="button" className="lp-picker-theme" onClick={() => setTheme(dark ? "light" : "dark")} aria-label="Toggle theme">{dark ? <Sun weight="fill" /> : <Moon weight="fill" />}</button>
-        </div>
-      )}
     </div>
   );
 }
