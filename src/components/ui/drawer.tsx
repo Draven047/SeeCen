@@ -31,13 +31,17 @@ const DrawerContent = React.forwardRef<
     <DrawerPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed bottom-2 left-2 right-2 z-50 mx-auto mt-24 flex h-auto max-h-[calc(100dvh-4rem)] max-w-md flex-col overflow-y-auto rounded-[28px] bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_60px_-20px_rgba(15,23,42,0.45)] outline-none",
+        "fixed bottom-2 left-2 right-2 z-50 mx-auto mt-24 flex h-auto max-h-[calc(100dvh-4rem)] max-w-md flex-col overflow-hidden rounded-[28px] bg-card shadow-[0_-10px_60px_-20px_rgba(15,23,42,0.45)] outline-none",
         className,
       )}
       {...props}
     >
-      <div className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-border-strong" />
-      {children}
+      <div className="mx-auto my-3 h-1.5 w-10 shrink-0 rounded-full bg-border-strong" />
+      {/* The content scrolls here, not on the sheet itself: vaul paints a filler
+          layer just below the sheet, which would scroll up over a long list. */}
+      <div data-drawer-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)] scrollbar-none">
+        {children}
+      </div>
     </DrawerPrimitive.Content>
   </DrawerPortal>
 ));

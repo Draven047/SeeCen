@@ -306,6 +306,7 @@ html.lp-page.dark { background: #000; }
 
 /* ---- Smaller screens ------------------------------------------------------------------------- */
 @media (max-width: 1023px) {
+  .lp-split-head, .lp-ha-row, .lp-open-grid, .lp-faq-grid { grid-template-columns: minmax(0, 1fr); }
   .lp-swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lp-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lp-bento-item, .lp-bento-item:has([data-tile="queue"]), .lp-bento-item:has([data-tile="coach"]) { grid-column: span 1; }
